@@ -9,10 +9,15 @@ Parte do ecossistema [Quantilica](https://github.com/Quantilica).
 
 ## Instalação
 
+**Requisitos:** Python >= 3.12.
+
 Via hub Quantilica (recomendado — distribuído pelo índice estático PEP 503):
 
 ```bash
 quantilica install tse
+
+# Com suporte à conversão para o Hive Parquet Lake (extra analysis):
+quantilica install tse --extra analysis
 ```
 
 Para contribuir no repositório (ambiente de desenvolvimento local):
@@ -22,10 +27,13 @@ uv sync
 ```
 
 O pacote também roda standalone — traz apenas `quantilica-core`
-(sem versões leves de typer/rich):
+(sem `typer` e `rich`, que vêm com `quantilica-cli`):
 
 ```bash
-uv add tse-fetcher
+uv add tse-fetcher --index https://index.quantilica.com/simple/
+
+# Com suporte à conversão para o Hive Parquet Lake (extra analysis):
+uv add 'tse-fetcher[analysis]' --index https://index.quantilica.com/simple/
 ```
 
 ## Datasets suportados
@@ -72,22 +80,34 @@ print(len(items), skipped)  # 1 arquivo nacional, 0 pares ignorados
 
 O pacote expõe uma CLI unificada (Typer + Rich via `FetcherApp` de
 `quantilica.cli.sdk`), usada tanto pelo entry point `tse-fetcher` quanto pelo
-plugin do hub (`quantilica tse`):
+plugin do hub (`quantilica tse`), além do entry point `quantilica.lake`
+(`tse_fetcher.lake:converter`) quando instalado com o extra `analysis`:
 
 ```bash
 tse-fetcher list
 tse-fetcher info candidatos
+tse-fetcher check -y 2022 --out plano.json
 tse-fetcher sync -o /data/tse -y 2018:2026 --verbose
 tse-fetcher sync bens votacao -y 2022
 
 # Pré-visualizar o que seria baixado, sem tocar na rede (tabela Rich):
 tse-fetcher sync --dry-run
 tse-fetcher sync prestacao_contas -y 2022:2026 --dry-run
+
+# Converter arquivos brutos para o Hive Parquet Lake (requer extra analysis):
+tse-fetcher convert -i /data/tse --lake /data/lake
+tse-fetcher convert -i /data/tse --lake /data/lake --dataset candidatos --force
+
+# Ou executar download + conversão para o lake em sequência:
+tse-fetcher pipeline -o /data/tse --lake /data/lake
 ```
 
-Verbos `sync` (download, idempotente e tudo por padrão), `list` (catálogo
-remoto) e `info` (metadados de um dataset) seguem o vocabulário canônico de
-fetchers do ecossistema.
+Os comandos `list` (datasets suportados pelo coletor), `info` (metadados de um
+dataset), `check` (compara disco e remoto sem baixar, com `--years`/`-y`,
+`-o`/`--output`, `--json` e `--out`), `sync` (download, idempotente e tudo por
+padrão), `convert` (`-i`/`--input`, `--lake`/`-o`, `--dataset`, `--force`) e
+`pipeline` (`-o`/`--output`, `--lake`, `--workers`, `--dry-run`, `--summary-json`)
+seguem o vocabulário canônico de fetchers do ecossistema.
 
 Sem `--years`, o `sync` e o `check` cobrem de 2018 até o último ano eleitoral
 cujos arquivos já devem existir: o ano eleitoral corrente só entra a partir de 15
@@ -113,7 +133,8 @@ do `quantilica-cli`. A opção exige um host com o módulo `quantilica.cli.summa
 ## Proveniência
 
 Todo download garante gravação atômica + um sidecar de manifesto com `sha256`,
-URL final, tamanho e timestamps (`quantilica-core.DownloadManifest`).
+URL final, tamanho e timestamps (`quantilica.core.DownloadManifest`, do pacote
+`quantilica-core`).
 
 ## Histórico de mudanças
 
