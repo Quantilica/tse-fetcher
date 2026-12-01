@@ -21,6 +21,7 @@ import logging
 import re
 import tempfile
 import zipfile
+from contextlib import ExitStack
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -466,174 +467,200 @@ class LakeConverter:
 
         writers: dict[str, LakeWriter] = {}
 
-        for path in files:
-            dataset_id = resolve_dataset(path)
-            if not dataset_id or dataset_id not in allowed:
-                continue
+        # Um dataset por vez: os arquivos de um dataset passam por uma só conexão
+        # DuckDB (``LakeWriter.session()``), fechada quando o dataset muda. A
+        # ordenação é estável: dentro do dataset vale a ordem de caminho.
+        files.sort(key=lambda p: resolve_dataset(p) or "")
+        sessao_dataset: str | None = None
+        with ExitStack() as sessao:
+            for path in files:
+                dataset_id = resolve_dataset(path)
+                if not dataset_id or dataset_id not in allowed:
+                    continue
 
-            part_keys = (
-                ["ano", "tabela", "uf"]
-                if dataset_id == "prestacao-contas"
-                else ["ano", "uf"]
-            )
-            writer_key = f"{dataset_id}:" + ",".join(part_keys)
-            if writer_key not in writers:
-                writers[writer_key] = LakeWriter(
-                    lake_dir / SOURCE_ID / dataset_id,
-                    DatasetDescriptor(
-                        source_id=SOURCE_ID,
-                        dataset_id=dataset_id,
-                        alias=dataset_id.replace("-", "_"),
-                        partition_keys=part_keys,
-                        partition_types=partition_types_for(part_keys),
-                    ),
-                    force=force,
+                part_keys = (
+                    ["ano", "tabela", "uf"]
+                    if dataset_id == "prestacao-contas"
+                    else ["ano", "uf"]
                 )
-            writer = writers[writer_key]
-
-            suffix = path.suffix.lower()
-            try:
-                if suffix == ".csv":
-                    ano, uf = resolve_partitions(
-                        path,
-                        br_partition="br"
-                        if dataset_id in NACIONAL_DATASETS
-                        else _DEFAULT_PARTITION,
+                writer_key = f"{dataset_id}:" + ",".join(part_keys)
+                if writer_key not in writers:
+                    writers[writer_key] = LakeWriter(
+                        lake_dir / SOURCE_ID / dataset_id,
+                        DatasetDescriptor(
+                            source_id=SOURCE_ID,
+                            dataset_id=dataset_id,
+                            alias=dataset_id.replace("-", "_"),
+                            partition_keys=part_keys,
+                            partition_types=partition_types_for(part_keys),
+                        ),
+                        force=force,
                     )
-                    if ano is None:
-                        result.errors.append(
-                            f"{path.name}: não foi possível inferir o ano"
-                        )
-                        continue
-                    part_vals = _partitions(dataset_id, ano, uf, path.name)
-                    if part_vals is None:
-                        result.errors.append(_ERRO_TABELA.format(nome=path.name))
-                        continue
-                    key = file_key(path).lower()
-                    written = writer.write_duckdb(
-                        path,
-                        partitions=part_vals,
-                        file_key_name=key,
-                        converter=f"tse-fetcher {__version__}",
-                        **_CSV_DIALECT,
-                    )
-                    if written.status == "skipped":
-                        result.skipped += 1
-                    else:
-                        result.converted += 1
+                writer = writers[writer_key]
+                if sessao_dataset != dataset_id:
+                    sessao.close()
+                    sessao.enter_context(writer.session())
+                    sessao_dataset = dataset_id
 
-                elif suffix == ".zip":
-                    # Em dia no lake: pula antes de abrir o ZIP no bruto.
-                    zip_writer = writer
-                    try:
-                        em_dia = _zip_em_dia(writer, path)
-                        if em_dia is None and _revisao_do_layout_velha(writer, path):
-                            zip_writer = LakeWriter(
-                                writer.dataset_dir, writer.descriptor, force=True
-                            )
-                    except Exception as exc:  # noqa: BLE001 - na dúvida, converte como antes
-                        logger.warning(
-                            "%s: pré-checagem do lake falhou (%s)", path.name, exc
+                suffix = path.suffix.lower()
+                try:
+                    if suffix == ".csv":
+                        ano, uf = resolve_partitions(
+                            path,
+                            br_partition="br"
+                            if dataset_id in NACIONAL_DATASETS
+                            else _DEFAULT_PARTITION,
                         )
-                        em_dia = None
-                    if em_dia is not None:
-                        result.skipped += em_dia
-                        continue
-                    with tempfile.TemporaryDirectory() as tmp:
-                        extracted = decompress_archive(path, Path(tmp))
-                        all_members = sorted(
-                            m
-                            for m in Path(tmp).rglob("*")
-                            if m.is_file()
-                            and m.suffix.lower() in {".csv", ".txt"}
-                            and not m.stem.lower().startswith(("leia", "readme"))
-                        )
-                        if not all_members and extracted.is_file():
-                            all_members = [extracted]
-
-                        if not all_members:
+                        if ano is None:
                             result.errors.append(
-                                f"{path.name}: nenhum arquivo CSV encontrado"
+                                f"{path.name}: não foi possível inferir o ano"
                             )
                             continue
+                        part_vals = _partitions(dataset_id, ano, uf, path.name)
+                        if part_vals is None:
+                            result.errors.append(_ERRO_TABELA.format(nome=path.name))
+                            continue
+                        key = file_key(path).lower()
+                        written = writer.write_duckdb(
+                            path,
+                            partitions=part_vals,
+                            file_key_name=key,
+                            converter=f"tse-fetcher {__version__}",
+                            **_CSV_DIALECT,
+                        )
+                        if written.status == "skipped":
+                            result.skipped += 1
+                        else:
+                            result.converted += 1
 
-                        nacional = dataset_id in NACIONAL_DATASETS
-                        repetidos = redundant_brasil(all_members) if nacional else {}
-                        br_part = "br" if nacional else _DEFAULT_PARTITION
-                        # Plano de todos os membros, sem ler nenhum: dá as saídas
-                        # do ZIP antes da primeira gravação (iguais a cada execução
-                        # para os mesmos bytes). Membro com erro de nome (sem ano,
-                        # tabela não reconhecida) entra como saída que nunca existe:
-                        # o erro volta a ser reportado a cada build, como sempre.
-                        plano: list[tuple[str, Path, str, dict | None]] = []
-                        saidas: set[str] = set()
-                        for member in all_members:
-                            if member in repetidos:
-                                plano.append(("brasil", member, "", None))
-                                continue
-                            ano_m, uf_m = resolve_partitions(
-                                member, br_partition=br_part
-                            )
-                            ano_p, uf_p = resolve_partitions(path, br_partition=br_part)
-                            ano = ano_m if ano_m is not None else ano_p
-                            uf = uf_m if uf_m != "__HIVE_DEFAULT_PARTITION__" else uf_p
-                            if ano is None:
-                                sem_ano = (
-                                    f"{member.name}: não foi possível inferir o ano"
+                    elif suffix == ".zip":
+                        # Em dia no lake: pula antes de abrir o ZIP no bruto.
+                        zip_writer = writer
+                        try:
+                            em_dia = _zip_em_dia(writer, path)
+                            if em_dia is None and _revisao_do_layout_velha(
+                                writer, path
+                            ):
+                                zip_writer = LakeWriter(
+                                    writer.dataset_dir, writer.descriptor, force=True
                                 )
-                                plano.append(("erro", member, sem_ano, None))
-                                saidas.add(f"!erro/{member.name}")
+                        except Exception as exc:  # noqa: BLE001 - na dúvida, converte como antes
+                            logger.warning(
+                                "%s: pré-checagem do lake falhou (%s)", path.name, exc
+                            )
+                            em_dia = None
+                        if em_dia is not None:
+                            result.skipped += em_dia
+                            continue
+                        with tempfile.TemporaryDirectory() as tmp:
+                            extracted = decompress_archive(path, Path(tmp))
+                            all_members = sorted(
+                                m
+                                for m in Path(tmp).rglob("*")
+                                if m.is_file()
+                                and m.suffix.lower() in {".csv", ".txt"}
+                                and not m.stem.lower().startswith(("leia", "readme"))
+                            )
+                            if not all_members and extracted.is_file():
+                                all_members = [extracted]
+
+                            if not all_members:
+                                result.errors.append(
+                                    f"{path.name}: nenhum arquivo CSV encontrado"
+                                )
                                 continue
-                            part_vals = _partitions(dataset_id, ano, uf, member.name)
-                            if part_vals is None:
-                                plano.append(
-                                    (
-                                        "erro",
-                                        member,
-                                        _ERRO_TABELA.format(
-                                            nome=f"{path.name}: {member.name}"
-                                        ),
-                                        None,
+
+                            nacional = dataset_id in NACIONAL_DATASETS
+                            repetidos = (
+                                redundant_brasil(all_members) if nacional else {}
+                            )
+                            br_part = "br" if nacional else _DEFAULT_PARTITION
+                            # Plano de todos os membros, sem ler nenhum: dá as saídas
+                            # do ZIP antes da primeira gravação (iguais a cada execução
+                            # para os mesmos bytes). Membro com erro de nome (sem ano,
+                            # tabela não reconhecida) entra como saída que nunca existe:
+                            # o erro volta a ser reportado a cada build, como sempre.
+                            plano: list[tuple[str, Path, str, dict | None]] = []
+                            saidas: set[str] = set()
+                            for member in all_members:
+                                if member in repetidos:
+                                    plano.append(("brasil", member, "", None))
+                                    continue
+                                ano_m, uf_m = resolve_partitions(
+                                    member, br_partition=br_part
+                                )
+                                ano_p, uf_p = resolve_partitions(
+                                    path, br_partition=br_part
+                                )
+                                ano = ano_m if ano_m is not None else ano_p
+                                uf = (
+                                    uf_m
+                                    if uf_m != "__HIVE_DEFAULT_PARTITION__"
+                                    else uf_p
+                                )
+                                if ano is None:
+                                    sem_ano = (
+                                        f"{member.name}: não foi possível inferir o ano"
                                     )
+                                    plano.append(("erro", member, sem_ano, None))
+                                    saidas.add(f"!erro/{member.name}")
+                                    continue
+                                part_vals = _partitions(
+                                    dataset_id, ano, uf, member.name
                                 )
-                                saidas.add(f"!erro/{member.name}")
-                                continue
-                            key = composite_file_key(path, member.stem).lower()
-                            plano.append(("ok", member, key, part_vals))
-                            saidas.add(output_id(part_vals, key))
-                        declaradas = sorted(saidas)
-                        for tipo, member, texto, part_vals in plano:
-                            if tipo == "brasil":
-                                _conferir_brasil(path, member, repetidos[member])
-                                continue
-                            if tipo == "erro":
-                                result.errors.append(texto)
-                                continue
-                            written = zip_writer.write_duckdb(
-                                member,
-                                partitions=part_vals,
-                                file_key_name=texto,
-                                src_origin=path,
-                                converter=_zip_converter_tag(),
-                                origin_outputs=declaradas,
-                                **_CSV_DIALECT,
-                            )
-                            if written.status == "skipped":
-                                result.skipped += 1
-                            else:
-                                result.converted += 1
+                                if part_vals is None:
+                                    plano.append(
+                                        (
+                                            "erro",
+                                            member,
+                                            _ERRO_TABELA.format(
+                                                nome=f"{path.name}: {member.name}"
+                                            ),
+                                            None,
+                                        )
+                                    )
+                                    saidas.add(f"!erro/{member.name}")
+                                    continue
+                                key = composite_file_key(path, member.stem).lower()
+                                plano.append(("ok", member, key, part_vals))
+                                saidas.add(output_id(part_vals, key))
+                            declaradas = sorted(saidas)
+                            # Escritor do ``force`` (layout velho): sessão própria.
+                            with zip_writer.session():
+                                for tipo, member, texto, part_vals in plano:
+                                    if tipo == "brasil":
+                                        _conferir_brasil(
+                                            path, member, repetidos[member]
+                                        )
+                                        continue
+                                    if tipo == "erro":
+                                        result.errors.append(texto)
+                                        continue
+                                    written = zip_writer.write_duckdb(
+                                        member,
+                                        partitions=part_vals,
+                                        file_key_name=texto,
+                                        src_origin=path,
+                                        converter=_zip_converter_tag(),
+                                        origin_outputs=declaradas,
+                                        **_CSV_DIALECT,
+                                    )
+                                    if written.status == "skipped":
+                                        result.skipped += 1
+                                    else:
+                                        result.converted += 1
 
-            except (
-                LakeError,
-                OSError,
-                zipfile.BadZipFile,
-                duckdb.Error,
-                Exception,
-            ) as exc:
-                message = str(exc).strip()
-                first_line = message.splitlines()[0] if message else repr(exc)
-                result.errors.append(f"{path.name}: {first_line}")
-                continue
+                except (
+                    LakeError,
+                    OSError,
+                    zipfile.BadZipFile,
+                    duckdb.Error,
+                    Exception,
+                ) as exc:
+                    message = str(exc).strip()
+                    first_line = message.splitlines()[0] if message else repr(exc)
+                    result.errors.append(f"{path.name}: {first_line}")
+                    continue
 
         return result
 
