@@ -5,6 +5,16 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/),
 e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [Unreleased]
+
+### Corrigido
+
+- O conversor do lake roteava `votacao_secao_<ano>_<UF>.zip` solto na raiz para `votacao-munzona`, porque o apelido curto `votacao` casava antes do prefixo `votacao_secao`. Agora vale o prefixo mais longo, e um teste cobre todos os prefixos conhecidos, na raiz e em pasta.
+
+### Alterado
+
+- O conversor passa a declarar só os quatro datasets que o fetcher baixa (`candidatos`, `bens-candidatos`, `prestacao-contas` e `votacao-munzona`). Os outros oito (`votacao-secao`, `detalhe-votacao-munzona`, `detalhe-votacao-secao`, `eleitorado`, `redes-sociais`, `motivo-cassacao`, `vagas`, `boletim-urna`) passam a `catalogado` na documentação: conhecidos e não coletados. O conversor ainda os converte se os arquivos aparecerem no diretório de entrada, e registra um aviso de que o dataset não está declarado.
+
 ## [0.6.1] - 2026-12-01
 
 ### Alterado

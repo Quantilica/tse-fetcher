@@ -1,6 +1,6 @@
 # Tribunal Superior Eleitoral — dados eleitorais (`tse`)
 
-O `tse-fetcher` coleta do repositório de dados eleitorais do Tribunal Superior Eleitoral (TSE), no CDN de estatísticas eleitorais (`cdn.tse.jus.br/estatistica/sead/odsele`), quatro conjuntos de arquivos ZIP: candidatos, bens de candidatos, votação nominal por município e zona, e prestação de contas de campanha. O conversor do lake declara doze datasets; os quatro primeiros abaixo têm dados convertidos, os oito seguintes são reconhecidos pelo conversor mas não são baixados pelo fetcher (estado `so-bruto`).
+O `tse-fetcher` coleta do repositório de dados eleitorais do Tribunal Superior Eleitoral (TSE), no CDN de estatísticas eleitorais (`cdn.tse.jus.br/estatistica/sead/odsele`), quatro conjuntos de arquivos ZIP: candidatos, bens de candidatos, votação nominal por município e zona, e prestação de contas de campanha. O conversor do lake declara esses quatro datasets, todos com dados convertidos. Os oito seguintes abaixo são conhecidos e não coletados (estado `catalogado`): o fetcher não os baixa e o conversor não os declara.
 
 | Dataset | O que é | Origem | Período no bruto | Estado | Página |
 |---|---|---|---|---|---|
@@ -8,14 +8,14 @@ O `tse-fetcher` coleta do repositório de dados eleitorais do Tribunal Superior 
 | `bens-candidatos` | Bens declarados pelas candidaturas | `bem_candidato_<ano>.zip` | 2018 a 2026 | convertido | [bens-candidatos](datasets/bens-candidatos.md) |
 | `votacao-munzona` | Votos nominais por candidatura, município e zona | `votacao_candidato_munzona_<ano>.zip` | 2018, 2020, 2024 (2022 e 2026 no bruto, não abertos) | convertido | [votacao-munzona](datasets/votacao-munzona.md) |
 | `prestacao-contas` | Receitas e despesas de campanha (quatro tabelas num dataset, separadas pela partição `tabela`) | `prestacao_de_contas_eleitorais_candidatos_<ano>.zip` | 2020 a 2026 | convertido | [prestacao-contas](datasets/prestacao-contas.md) |
-| `votacao-secao` | Votos por seção eleitoral | `votacao_secao_<ano>_<UF>.zip` | não baixado | so-bruto | [votacao-secao](datasets/votacao-secao.md) |
-| `detalhe-votacao-munzona` | Totais da apuração por município e zona | `detalhe_votacao_munzona_<ano>.zip` | não baixado | so-bruto | [detalhe-votacao-munzona](datasets/detalhe-votacao-munzona.md) |
-| `detalhe-votacao-secao` | Totais da apuração por seção | `detalhe_votacao_secao_<ano>.zip` | não baixado | so-bruto | [detalhe-votacao-secao](datasets/detalhe-votacao-secao.md) |
-| `eleitorado` | Perfil do eleitorado | `perfil_eleitorado_<ano>.zip` | não baixado | so-bruto | [eleitorado](datasets/eleitorado.md) |
-| `redes-sociais` | Redes sociais informadas pelas candidaturas | `rede_social_candidato_<ano>.zip` | não baixado | so-bruto | [redes-sociais](datasets/redes-sociais.md) |
-| `motivo-cassacao` | Motivos de indeferimento, cassação ou não diplomação | `motivo_cassacao_<ano>.zip` | não baixado | so-bruto | [motivo-cassacao](datasets/motivo-cassacao.md) |
-| `vagas` | Vagas em disputa por cargo e unidade eleitoral | `consulta_vagas_<ano>.zip` | não baixado | so-bruto | [vagas](datasets/vagas.md) |
-| `boletim-urna` | Boletins de urna | `bweb_<turno>_<UF>_<data>.zip` | não baixado | so-bruto | [boletim-urna](datasets/boletim-urna.md) |
+| `votacao-secao` | Votos por seção eleitoral | `votacao_secao_<ano>_<UF>.zip` | não baixado | catalogado | [votacao-secao](datasets/votacao-secao.md) |
+| `detalhe-votacao-munzona` | Totais da apuração por município e zona | `detalhe_votacao_munzona_<ano>.zip` | não baixado | catalogado | [detalhe-votacao-munzona](datasets/detalhe-votacao-munzona.md) |
+| `detalhe-votacao-secao` | Totais da apuração por seção | `detalhe_votacao_secao_<ano>.zip` | não baixado | catalogado | [detalhe-votacao-secao](datasets/detalhe-votacao-secao.md) |
+| `eleitorado` | Perfil do eleitorado | `perfil_eleitorado_<ano>.zip` | não baixado | catalogado | [eleitorado](datasets/eleitorado.md) |
+| `redes-sociais` | Redes sociais informadas pelas candidaturas | `rede_social_candidato_<ano>.zip` | não baixado | catalogado | [redes-sociais](datasets/redes-sociais.md) |
+| `motivo-cassacao` | Motivos de indeferimento, cassação ou não diplomação | `motivo_cassacao_<ano>.zip` | não baixado | catalogado | [motivo-cassacao](datasets/motivo-cassacao.md) |
+| `vagas` | Vagas em disputa por cargo e unidade eleitoral | `consulta_vagas_<ano>.zip` | não baixado | catalogado | [vagas](datasets/vagas.md) |
+| `boletim-urna` | Boletins de urna | `bweb_<turno>_<UF>_<data>.zip` | não baixado | catalogado | [boletim-urna](datasets/boletim-urna.md) |
 
 ## Como o TSE publica
 

@@ -12,7 +12,7 @@ dataset:
   unidade: "uma rede social informada por uma candidatura"
   granularidade: {espacial: "UF da candidatura", temporal: "eleição (ano)"}
   formato_bruto: "ZIP do CDN do TSE; CSV em Latin-1, separador ponto e vírgula, campos entre aspas duplas"
-  lake: {estado: so-bruto, particoes: ["ano", "uf"], chave: [], colunas: null}
+  lake: {estado: catalogado, particoes: [], chave: [], colunas: null}
   unidades_de_medida: null
   dados_pessoais:
     - {coluna: "sq_candidato", categoria: "identificador da pessoa candidata"}
@@ -26,7 +26,7 @@ dataset:
 
 ## Resumo
 
-Endereços das redes sociais informadas por cada candidatura no registro. O fetcher não baixa este conjunto e o lake não o tem: o conversor reconhece os arquivos pelo nome, mas nenhum foi convertido.
+Endereços das redes sociais informadas por cada candidatura no registro. Conjunto conhecido e não coletado: o fetcher não o baixa e o lake não o tem.
 
 ## Ficha técnica
 
@@ -43,8 +43,8 @@ Endereços das redes sociais informadas por cada candidatura no registro. O fetc
 | Unidade (uma linha) | uma rede social informada por uma candidatura |
 | Granularidade | espacial: UF da candidatura; temporal: eleição (ano) |
 | Formato bruto | ZIP do CDN do TSE; CSV em Latin-1, separador ponto e vírgula, campos entre aspas duplas |
-| Estado no lake | so-bruto |
-| Partições | `ano`, `uf` |
+| Estado no lake | catalogado |
+| Partições | — |
 | Chave | — |
 | Colunas | — |
 | Unidades de medida | — |
@@ -55,7 +55,7 @@ Endereços das redes sociais informadas por cada candidatura no registro. O fetc
 
 ## Origem e coleta
 
-- **O fetcher não baixa este conjunto.** O catálogo do fetcher (`candidatos`, `bens`, `votacao`, `prestacao_contas`) não o inclui, e o bruto conferido em 2026-11-10 não tem nenhum arquivo dele. O conversor `LakeConverter` aceita o id `redes-sociais` e reconhece os arquivos pelo prefixo do nome (`rede_social_candidato`, o nome da fonte, ou `redes_sociais_candidatos`), se alguém os colocar no diretório de entrada.
+- **Conjunto catalogado, não coletado: o fetcher não o baixa.** O catálogo do fetcher (`candidatos`, `bens`, `votacao`, `prestacao_contas`) não o inclui, e o bruto conferido em 2026-11-10 não tem nenhum arquivo dele. O conversor ainda sabe converter arquivos deste conjunto pelo prefixo do nome (`rede_social_candidato`, o nome da fonte, ou `redes_sociais_candidatos`), se alguém os colocar no diretório de entrada, mas não declara o dataset e registra um aviso ao encontrá-los.
 - A fonte publica `rede_social_candidato_<ano>.zip` em `https://cdn.tse.jus.br/estatistica/sead/odsele/consulta_cand/` (um ZIP por ano). Para este documento foi baixado, diretamente do CDN e só para conferência, o ZIP de 2024 (cabeçalho e LEIAME).
 - **Nome do arquivo.** A fonte publica o ZIP como `rede_social_candidato_<ano>.zip`. O conversor reconhece esse nome e o antigo `redes_sociais_candidatos` (corrigido depois da versão 0.3.3, que só reconhecia o antigo).
 
@@ -84,19 +84,19 @@ Colunas do CSV de 2024 e descrições do LEIAME oficial do TSE; onde o texto nã
 
 ## No lake
 
-- Estado: `so-bruto`. Não há dataset `tse/redes-sociais` no lake e, portanto, não há esquema de referência.
-- Se o conjunto for baixado e convertido, o conversor o gravaria particionado por `ano` e `uf` (partição `uf` a partir do nome do membro, `__HIVE_DEFAULT_PARTITION__` para `BR`/`BRASIL`) com todas as colunas em texto, como nos demais datasets.
+- Estado: `catalogado` (conhecido, não coletado). Não há dataset `tse/redes-sociais` no lake e, portanto, não há esquema de referência.
+- Se o conjunto passar a ser coletado e declarado, o conversor o gravaria particionado por `ano` e `uf` (partição `uf` a partir do nome do membro, `__HIVE_DEFAULT_PARTITION__` para `BR`/`BRASIL`) com todas as colunas em texto, como nos demais datasets.
 
 ## Cuidados de uso
 
-- Quando for convertido, o ZIP traria também `BRASIL` (e `BR`) junto com as UFs, e o conversor atual os leria todos: a dupla contagem descrita nos outros datasets se repetiria.
+- Se for convertido, o ZIP traria também `BRASIL` (e `BR`) junto com as UFs, e o conversor atual os leria todos: a dupla contagem descrita nos outros datasets se repetiria.
 - Dado pessoal: `ds_url` é o endereço do perfil pessoal da pessoa candidata.
 - O cabeçalho do CSV traz `AA_ELEICAO` onde o LEIAME diz `ANO_ELEICAO`.
 - Não conferido: linhas, nulos e chave.
 
 ## Exemplos
 
-Ainda não há dados no lake para este dataset. Depois de baixar e converter o conjunto, a leitura segue o padrão dos outros datasets (cada ano em `lake/tse/redes-sociais/ano=<ano>/`), por exemplo:
+Ainda não há dados no lake para este dataset. Se o conjunto for baixado e convertido, a leitura segue o padrão dos outros datasets (cada ano em `lake/tse/redes-sociais/ano=<ano>/`), por exemplo:
 
 ```python
 import polars as pl

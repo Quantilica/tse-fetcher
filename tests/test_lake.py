@@ -10,7 +10,13 @@ import pytest
 from quantilica.analytics.lake import check_dataset
 from quantilica.core.lake import DatasetDescriptor
 
-from tse_fetcher.lake import LakeConverter, resolve_dataset, resolve_partitions
+from tse_fetcher.lake import (
+    _ALIASES,
+    ALL_DATASETS,
+    LakeConverter,
+    resolve_dataset,
+    resolve_partitions,
+)
 
 
 @pytest.fixture
@@ -23,8 +29,52 @@ def test_datasets_list(lake_converter: LakeConverter) -> None:
     assert "candidatos" in ds
     assert "bens-candidatos" in ds
     assert "votacao-munzona" in ds
-    assert "votacao-secao" in ds
     assert "prestacao-contas" in ds
+
+
+def test_declara_so_os_datasets_que_o_fetcher_baixa(
+    lake_converter: LakeConverter,
+) -> None:
+    assert sorted(lake_converter.datasets()) == [
+        "bens-candidatos",
+        "candidatos",
+        "prestacao-contas",
+        "votacao-munzona",
+    ]
+    for ds in ("votacao-secao", "eleitorado", "boletim-urna", "vagas"):
+        assert ds not in lake_converter.datasets()
+        assert ds in ALL_DATASETS
+
+
+@pytest.mark.parametrize("prefixo,esperado", sorted(_ALIASES.items()))
+def test_resolve_dataset_de_todos_os_prefixos(prefixo: str, esperado: str) -> None:
+    # na raiz, com o nome publicado pela fonte
+    assert resolve_dataset(Path(f"/data/tse/{prefixo}_2022_SP.zip")) == esperado
+    assert resolve_dataset(Path(f"/data/tse/{prefixo}_2022.zip")) == esperado
+    # em pasta com outro nome, que não decide
+    assert resolve_dataset(Path(f"/data/tse/x/{prefixo}_2022_SP.zip")) == esperado
+
+
+@pytest.mark.parametrize("dataset", ALL_DATASETS)
+def test_resolve_dataset_de_todos_os_ids(dataset: str) -> None:
+    assert resolve_dataset(Path(f"/data/tse/{dataset.replace('-', '_')}_2022.zip")) == (
+        dataset
+    )
+    assert resolve_dataset(Path(f"/data/tse/{dataset}/qualquer_2022.zip")) == dataset
+
+
+def test_votacao_secao_solta_na_raiz_nao_vai_para_munzona() -> None:
+    assert (
+        resolve_dataset(Path("/data/tse/votacao_secao_2022_SP.zip")) == "votacao-secao"
+    )
+    assert (
+        resolve_dataset(Path("/data/tse/detalhe_votacao_secao_2022.zip"))
+        == "detalhe-votacao-secao"
+    )
+    assert (
+        resolve_dataset(Path("/data/tse/votacao_candidato_munzona_2022_SP.zip"))
+        == "votacao-munzona"
+    )
 
 
 def test_resolve_dataset_and_partitions() -> None:
@@ -521,3 +571,39 @@ def test_resolve_tabela_distingue_receitas_de_doador_originario() -> None:
         "despesas-contratadas"
     )
     assert resolve_tabela("candidatos_2026.csv") is None
+
+
+def test_dataset_nao_declarado_converte_e_avisa(
+    tmp_path: Path,
+    lake_converter: LakeConverter,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    cab = "ano_eleicao;sq_candidato\n"
+    _zip_com(
+        tmp_path / "raw" / "votacao_secao_2022_SP.zip",
+        {"votacao_secao_2022_SP.csv": cab + "2022;1\n"},
+    )
+    lake = tmp_path / "lake"
+    with caplog.at_level("WARNING", logger="tse_fetcher.lake"):
+        res = lake_converter.convert(tmp_path / "raw", lake)
+    assert (res.converted, res.errors) == (1, [])
+    assert (lake / "tse" / "votacao-secao" / "ano=2022").is_dir()
+    assert not (lake / "tse" / "votacao-munzona").exists()
+    avisos = [r.getMessage() for r in caplog.records]
+    assert any("votacao-secao" in a and "não está declarado" in a for a in avisos)
+
+
+def test_dataset_declarado_nao_avisa(
+    tmp_path: Path,
+    lake_converter: LakeConverter,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    cab = "ano_eleicao;sq_candidato\n"
+    _zip_com(
+        tmp_path / "raw" / "bem_candidato_2024.zip",
+        {"bem_candidato_2024_SP.csv": cab + "2024;1\n"},
+    )
+    with caplog.at_level("WARNING", logger="tse_fetcher.lake"):
+        res = lake_converter.convert(tmp_path / "raw", tmp_path / "lake")
+    assert (res.converted, res.errors) == (1, [])
+    assert not [r for r in caplog.records if "não está declarado" in r.getMessage()]

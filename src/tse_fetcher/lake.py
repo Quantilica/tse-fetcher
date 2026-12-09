@@ -84,6 +84,17 @@ ALL_DATASETS = [
     "boletim-urna",
 ]
 
+#: Datasets que o conversor declara (``converter.datasets()``): os que o fetcher
+#: baixa. Os demais de ``ALL_DATASETS`` são conhecidos (``catalogado`` na
+#: documentação), mas não coletados; o conversor ainda sabe convertê-los se os
+#: arquivos aparecerem no diretório de entrada, e avisa no log.
+DECLARED_DATASETS = [
+    "candidatos",
+    "bens-candidatos",
+    "prestacao-contas",
+    "votacao-munzona",
+]
+
 _ALIASES: dict[str, str] = {
     "bens": "bens-candidatos",
     "votacao": "votacao-munzona",
@@ -348,14 +359,15 @@ def resolve_dataset(path: Path) -> str | None:
     if parent in _ALIASES:
         return _ALIASES[parent]
 
+    # Vale o prefixo mais longo: ``votacao_secao_2022_SP`` casa ``votacao_secao``
+    # e não o apelido curto ``votacao`` (que é o da votação por município e zona).
     stem = path.stem.lower()
-    for prefix, target in _ALIASES.items():
-        if stem.startswith(prefix):
-            return target
+    prefixos: dict[str, str] = dict(_ALIASES)
     for ds in ALL_DATASETS:
-        if stem.startswith(ds.replace("-", "_")) or stem.startswith(ds):
-            return ds
-    return None
+        prefixos[ds] = ds
+        prefixos[ds.replace("-", "_")] = ds
+    melhor = max((p for p in prefixos if stem.startswith(p)), key=len, default=None)
+    return prefixos[melhor] if melhor else None
 
 
 def _uf_partition(val: str, br_partition: str) -> str:
@@ -407,8 +419,8 @@ class LakeConverter:
     source_id = SOURCE_ID
 
     def datasets(self) -> list[str]:
-        """Dataset ids this converter writes to the lake."""
-        return list(ALL_DATASETS)
+        """Dataset ids this converter declares (the ones the fetcher downloads)."""
+        return list(DECLARED_DATASETS)
 
     def convert(
         self,
@@ -472,11 +484,20 @@ class LakeConverter:
         # ordenação é estável: dentro do dataset vale a ordem de caminho.
         files.sort(key=lambda p: resolve_dataset(p) or "")
         sessao_dataset: str | None = None
+        avisados: set[str] = set()
         with ExitStack() as sessao:
             for path in files:
                 dataset_id = resolve_dataset(path)
                 if not dataset_id or dataset_id not in allowed:
                     continue
+                if dataset_id not in DECLARED_DATASETS and dataset_id not in avisados:
+                    avisados.add(dataset_id)
+                    logger.warning(
+                        "%s: o dataset '%s' não está declarado pelo conversor "
+                        "(o fetcher não o baixa); convertendo mesmo assim",
+                        path.name,
+                        dataset_id,
+                    )
 
                 part_keys = (
                     ["ano", "tabela", "uf"]

@@ -12,7 +12,7 @@ dataset:
   unidade: "as vagas de um cargo em uma unidade eleitoral"
   granularidade: {espacial: "unidade eleitoral (município ou UF), com UF", temporal: "eleição (ano)"}
   formato_bruto: "ZIP do CDN do TSE; CSV em Latin-1, separador ponto e vírgula, campos entre aspas duplas"
-  lake: {estado: so-bruto, particoes: ["ano", "uf"], chave: [], colunas: null}
+  lake: {estado: catalogado, particoes: [], chave: [], colunas: null}
   unidades_de_medida: null
   dados_pessoais: nenhum
   eras: []
@@ -24,7 +24,7 @@ dataset:
 
 ## Resumo
 
-Quantidade de vagas por cargo e unidade eleitoral, com a data de posse. O fetcher não baixa este conjunto e o lake não o tem: o conversor reconhece os arquivos pelo nome, mas nenhum foi convertido.
+Quantidade de vagas por cargo e unidade eleitoral, com a data de posse. Conjunto conhecido e não coletado: o fetcher não o baixa e o lake não o tem.
 
 ## Ficha técnica
 
@@ -41,8 +41,8 @@ Quantidade de vagas por cargo e unidade eleitoral, com a data de posse. O fetche
 | Unidade (uma linha) | as vagas de um cargo em uma unidade eleitoral |
 | Granularidade | espacial: unidade eleitoral (município ou UF), com UF; temporal: eleição (ano) |
 | Formato bruto | ZIP do CDN do TSE; CSV em Latin-1, separador ponto e vírgula, campos entre aspas duplas |
-| Estado no lake | so-bruto |
-| Partições | `ano`, `uf` |
+| Estado no lake | catalogado |
+| Partições | — |
 | Chave | — |
 | Colunas | — |
 | Unidades de medida | — |
@@ -53,7 +53,7 @@ Quantidade de vagas por cargo e unidade eleitoral, com a data de posse. O fetche
 
 ## Origem e coleta
 
-- **O fetcher não baixa este conjunto.** O catálogo do fetcher (`candidatos`, `bens`, `votacao`, `prestacao_contas`) não o inclui, e o bruto conferido em 2026-11-10 não tem nenhum arquivo dele. O conversor `LakeConverter` aceita o id `vagas` e reconhece arquivos pelo prefixo do nome, se alguém os colocar no diretório de entrada.
+- **Conjunto catalogado, não coletado: o fetcher não o baixa.** O catálogo do fetcher (`candidatos`, `bens`, `votacao`, `prestacao_contas`) não o inclui, e o bruto conferido em 2026-11-10 não tem nenhum arquivo dele. O conversor ainda sabe converter arquivos deste conjunto pelo prefixo do nome, se alguém os colocar no diretório de entrada, mas não declara o dataset e registra um aviso ao encontrá-los.
 - A fonte publica `consulta_vagas_<ano>.zip` em `https://cdn.tse.jus.br/estatistica/sead/odsele/consulta_vagas/` (um ZIP por ano). Para este documento foi baixado, diretamente do CDN e só para conferência, o ZIP de 2024 (cabeçalho e LEIAME).
 
 ## Conteúdo
@@ -85,17 +85,17 @@ Colunas do CSV de 2024 e descrições do LEIAME oficial do TSE; onde o texto nã
 
 ## No lake
 
-- Estado: `so-bruto`. Não há dataset `tse/vagas` no lake e, portanto, não há esquema de referência.
-- Se o conjunto for baixado e convertido, o conversor o gravaria particionado por `ano` e `uf` (partição `uf` a partir do nome do membro, `__HIVE_DEFAULT_PARTITION__` para `BR`/`BRASIL`) com todas as colunas em texto, como nos demais datasets.
+- Estado: `catalogado` (conhecido, não coletado). Não há dataset `tse/vagas` no lake e, portanto, não há esquema de referência.
+- Se o conjunto passar a ser coletado e declarado, o conversor o gravaria particionado por `ano` e `uf` (partição `uf` a partir do nome do membro, `__HIVE_DEFAULT_PARTITION__` para `BR`/`BRASIL`) com todas as colunas em texto, como nos demais datasets.
 
 ## Cuidados de uso
 
-- Quando for convertido, o ZIP traria também `BRASIL` (e `BR`) junto com as UFs, e o conversor atual os leria todos: a dupla contagem descrita nos outros datasets se repetiria.
+- Se for convertido, o ZIP traria também `BRASIL` (e `BR`) junto com as UFs, e o conversor atual os leria todos: a dupla contagem descrita nos outros datasets se repetiria.
 - Não conferido: linhas, nulos e chave.
 
 ## Exemplos
 
-Ainda não há dados no lake para este dataset. Depois de baixar e converter o conjunto, a leitura segue o padrão dos outros datasets (cada ano em `lake/tse/vagas/ano=<ano>/`), por exemplo:
+Ainda não há dados no lake para este dataset. Se o conjunto for baixado e convertido, a leitura segue o padrão dos outros datasets (cada ano em `lake/tse/vagas/ano=<ano>/`), por exemplo:
 
 ```python
 import polars as pl

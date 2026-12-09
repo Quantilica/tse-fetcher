@@ -12,7 +12,7 @@ dataset:
   unidade: "não conferido"
   granularidade: {espacial: "não conferido", temporal: "não conferido"}
   formato_bruto: "ZIP do CDN do TSE; layout não conferido"
-  lake: {estado: so-bruto, particoes: ["ano", "uf"], chave: [], colunas: null}
+  lake: {estado: catalogado, particoes: [], chave: [], colunas: null}
   unidades_de_medida: null
   dados_pessoais: nenhum
   eras: []
@@ -24,7 +24,7 @@ dataset:
 
 ## Resumo
 
-Totais da apuração por seção eleitoral, segundo o título do conjunto no portal. O fetcher não baixa este conjunto e o lake não o tem.
+Totais da apuração por seção eleitoral, segundo o título do conjunto no portal. Conjunto conhecido e não coletado: o fetcher não o baixa e o lake não o tem.
 
 ## Ficha técnica
 
@@ -41,8 +41,8 @@ Totais da apuração por seção eleitoral, segundo o título do conjunto no por
 | Unidade (uma linha) | não conferido |
 | Granularidade | espacial: não conferido; temporal: não conferido |
 | Formato bruto | ZIP do CDN do TSE; layout não conferido |
-| Estado no lake | so-bruto |
-| Partições | `ano`, `uf` |
+| Estado no lake | catalogado |
+| Partições | — |
 | Chave | — |
 | Colunas | — |
 | Unidades de medida | — |
@@ -53,7 +53,7 @@ Totais da apuração por seção eleitoral, segundo o título do conjunto no por
 
 ## Origem e coleta
 
-- **O fetcher não baixa este conjunto** e o bruto conferido em 2026-11-10 não tem arquivo dele. A fonte publica `detalhe_votacao_secao_<ano>.zip` em `https://cdn.tse.jus.br/estatistica/sead/odsele/detalhe_votacao_secao/`.
+- **Conjunto catalogado, não coletado: o fetcher não o baixa** e o bruto conferido em 2026-11-10 não tem arquivo dele. A fonte publica `detalhe_votacao_secao_<ano>.zip` em `https://cdn.tse.jus.br/estatistica/sead/odsele/detalhe_votacao_secao/`.
 - **Layout não conferido:** o ZIP não foi aberto neste levantamento (o download de 2024 ficou truncado e o endereço por UF respondeu 404).
 
 ## Conteúdo
@@ -66,8 +66,8 @@ Não conferido. O layout não foi aberto e, como o dataset não está no lake, n
 
 ## No lake
 
-- Estado: `so-bruto`. Não há dataset `tse/detalhe-votacao-secao` no lake nem esquema de referência.
-- O conversor reconhece o id `detalhe-votacao-secao` e o nome de arquivo `(o download de 2024 ficou truncado e o endereço por UF respondeu 404)`, mas nada foi convertido.
+- Estado: `catalogado` (conhecido, não coletado). Não há dataset `tse/detalhe-votacao-secao` no lake nem esquema de referência.
+- O conversor sabe converter arquivos `detalhe_votacao_secao_*` se aparecerem, mas não declara o dataset: nada foi convertido.
 
 ## Cuidados de uso
 
