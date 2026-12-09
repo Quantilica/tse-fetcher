@@ -15,6 +15,12 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 - O conversor passa a declarar só os quatro datasets que o fetcher baixa (`candidatos`, `bens-candidatos`, `prestacao-contas` e `votacao-munzona`). Os outros oito (`votacao-secao`, `detalhe-votacao-munzona`, `detalhe-votacao-secao`, `eleitorado`, `redes-sociais`, `motivo-cassacao`, `vagas`, `boletim-urna`) passam a `catalogado` na documentação: conhecidos e não coletados. O conversor ainda os converte se os arquivos aparecerem no diretório de entrada, e registra um aviso de que o dataset não está declarado.
 
+## [Não lançado]
+
+### Adicionado
+
+- Teste do catálogo (`DATASETS`, apelidos e a janela de anos eleitorais), sem rede.
+
 ## [0.6.1] - 2026-12-01
 
 ### Alterado
