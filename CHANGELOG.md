@@ -7,6 +7,8 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-09
+
 ### Corrigido
 
 - O conversor do lake roteava `votacao_secao_<ano>_<UF>.zip` solto na raiz para `votacao-munzona`, porque o apelido curto `votacao` casava antes do prefixo `votacao_secao`. Agora vale o prefixo mais longo, e um teste cobre todos os prefixos conhecidos, na raiz e em pasta.
