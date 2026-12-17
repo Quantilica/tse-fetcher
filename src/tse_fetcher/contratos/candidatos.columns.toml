@@ -1,0 +1,335 @@
+# Contrato de colunas do dataset tse/candidatos.
+# Lido por tse_fetcher.lake.contrato(); descreve os CSV do repositório de dados eleitorais do TSE
+# (Latin-1, ponto e vírgula, campos entre aspas, datas DD/MM/AAAA, vírgula decimal) e o Parquet tipado que o conversor grava.
+# Marcadores de ausência da fonte: #NULO, #NULO# e -1 viram nulo em nomes, siglas, identificadores e números;
+# nas colunas de código de domínio fechado e na descrição que as acompanha, -1, -3, -4, #NULO e #NE ficam literais (legenda da fonte).
+
+[dataset]
+id = "candidatos"
+contract_version = 2
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "data_geracao"
+nome_na_fonte = ["DT_GERACAO"]
+tipo = "date"
+formato = "dmy"
+descricao = "Data em que o TSE extraiu os dados para gerar o arquivo. Muda a cada regeração do arquivo, mesmo sem mudança nos dados; não é data de referência."
+
+[[coluna]]
+nome = "hora_geracao"
+nome_na_fonte = ["HH_GERACAO"]
+tipo = "string"
+descricao = "Hora da extração (HH:MM:SS, horário de Brasília), que acompanha data_geracao. Fica texto porque o contrato não tem tipo só de hora."
+
+[[coluna]]
+nome = "ano_eleicao"
+nome_na_fonte = ["ANO_ELEICAO"]
+tipo = "int32"
+separador_decimal = ","
+unidade = "ano"
+descricao = "Ano de referência da eleição (quatro dígitos)."
+
+[[coluna]]
+nome = "codigo_tipo_eleicao"
+nome_na_fonte = ["CD_TIPO_ELEICAO"]
+tipo = "string"
+descricao = "Código do tipo de eleição: 1 (suplementar), 2 (ordinária) ou 3 (consulta popular)."
+
+[[coluna]]
+nome = "nome_tipo_eleicao"
+nome_na_fonte = ["NM_TIPO_ELEICAO"]
+tipo = "string"
+descricao = "Nome do tipo de eleição, como a fonte publica (a grafia varia entre arquivos)."
+
+[[coluna]]
+nome = "numero_turno"
+nome_na_fonte = ["NR_TURNO"]
+tipo = "int32"
+separador_decimal = ","
+descricao = "Número do turno da eleição (1 ou 2)."
+
+[[coluna]]
+nome = "codigo_eleicao"
+nome_na_fonte = ["CD_ELEICAO"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "Código único da eleição no âmbito da Justiça Eleitoral (uma eleição ordinária ou suplementar de um ano)."
+
+[[coluna]]
+nome = "descricao_eleicao"
+nome_na_fonte = ["DS_ELEICAO"]
+tipo = "string"
+descricao = "Descrição da eleição, como a fonte publica (por exemplo, Eleições Municipais 2024; a caixa varia entre arquivos)."
+
+[[coluna]]
+nome = "data_eleicao"
+nome_na_fonte = ["DT_ELEICAO"]
+tipo = "date"
+formato = "dmy"
+descricao = "Data em que a eleição ocorreu."
+
+[[coluna]]
+nome = "tipo_abrangencia"
+nome_na_fonte = ["TP_ABRANGENCIA"]
+tipo = "string"
+descricao = "Abrangência territorial da eleição, por extenso nesta tabela: MUNICIPAL, ESTADUAL ou FEDERAL (na votação por município e zona a mesma informação vem como M, E ou F)."
+
+[[coluna]]
+nome = "sigla_uf"
+nome_na_fonte = ["SG_UF"]
+tipo = "string"
+descricao = "Sigla da unidade da federação da candidatura ou da eleição (duas letras). Vale também BR (registros de âmbito nacional) e ZZ (exterior)."
+
+[[coluna]]
+nome = "sigla_unidade_eleitoral"
+nome_na_fonte = ["SG_UE"]
+tipo = "string"
+descricao = "Sigla da unidade eleitoral da candidatura: a sigla da UF (eleição estadual), BR (nacional) ou o código TSE do município (eleição municipal, até cinco dígitos)."
+
+[[coluna]]
+nome = "nome_unidade_eleitoral"
+nome_na_fonte = ["NM_UE"]
+tipo = "string"
+descricao = "Nome da unidade eleitoral: Brasil (nacional), o nome da UF (estadual) ou o nome do município (municipal)."
+
+[[coluna]]
+nome = "codigo_cargo"
+nome_na_fonte = ["CD_CARGO"]
+tipo = "string"
+descricao = "Código do cargo disputado (por exemplo, 1 presidente, 11 prefeito, 13 vereador)."
+
+[[coluna]]
+nome = "descricao_cargo"
+nome_na_fonte = ["DS_CARGO"]
+tipo = "string"
+descricao = "Descrição do cargo disputado, como a fonte publica (a caixa varia entre arquivos)."
+
+[[coluna]]
+nome = "sequencial_candidato"
+nome_na_fonte = ["SQ_CANDIDATO"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "Sequencial da candidatura, gerado pelos sistemas eleitorais para cada eleição (11 ou 12 dígitos). Liga candidatos, bens, votação e prestação de contas dentro do mesmo ano; não é o número de urna."
+
+[[coluna]]
+nome = "numero_candidato"
+nome_na_fonte = ["NR_CANDIDATO"]
+tipo = "int32"
+separador_decimal = ","
+descricao = "Número da candidatura na urna (de dois a cinco dígitos; nos cargos proporcionais e nos de prefeito e governador os dois primeiros dígitos são o número do partido)."
+
+[[coluna]]
+nome = "nome_candidato"
+nome_na_fonte = ["NM_CANDIDATO"]
+tipo = "string"
+descricao = "Nome completo da pessoa candidata."
+
+[[coluna]]
+nome = "nome_urna_candidato"
+nome_na_fonte = ["NM_URNA_CANDIDATO"]
+tipo = "string"
+descricao = "Nome com que a pessoa candidata aparece na urna."
+
+[[coluna]]
+nome = "nome_social_candidato"
+nome_na_fonte = ["NM_SOCIAL_CANDIDATO"]
+tipo = "string"
+sentinelas = ["#NULO", "#NULO#"]
+descricao = "Nome social da pessoa candidata. Os marcadores #NULO e #NULO# (sem nome social) viram nulo; NÃO DIVULGÁVEL fica como a fonte publica."
+
+[[coluna]]
+nome = "cpf_candidato"
+nome_na_fonte = ["NR_CPF_CANDIDATO"]
+tipo = "string"
+sentinelas = ["-4"]
+descricao = "CPF da pessoa candidata, 11 dígitos sem máscara, zeros à esquerda preservados. O marcador -4 (não divulgável; é o valor de todas as linhas de alguns arquivos) vira nulo."
+
+[[coluna]]
+nome = "cnpj_candidato"
+nome_na_fonte = ["NR_CNPJ_CANDIDATO"]
+tipo = "string"
+sentinelas = ["#NULO"]
+descricao = "CNPJ da candidatura (14 dígitos sem máscara), que a fonte passou a publicar em 2022. Só existe nos arquivos de 2022 em diante; o marcador #NULO vira nulo."
+
+[[coluna]]
+nome = "email_candidato"
+nome_na_fonte = ["DS_EMAIL"]
+tipo = "string"
+descricao = "E-mail da pessoa candidata. A fonte publica sempre NÃO DIVULGÁVEL, que fica literal."
+
+[[coluna]]
+nome = "codigo_situacao_candidatura"
+nome_na_fonte = ["CD_SITUACAO_CANDIDATURA"]
+tipo = "string"
+descricao = "Código da situação do registro de candidatura. Só é preenchido até as eleições de 2022; depois vale -3 (não existe). Legenda da fonte: -3 e demais códigos ficam literais."
+
+[[coluna]]
+nome = "descricao_situacao_candidatura"
+nome_na_fonte = ["DS_SITUACAO_CANDIDATURA"]
+tipo = "string"
+descricao = "Descrição da situação do registro de candidatura (APTO, INAPTO, CADASTRADO). Só é preenchida até 2022; depois vale #NE (não existe), literal."
+
+[[coluna]]
+nome = "tipo_agremiacao"
+nome_na_fonte = ["TP_AGREMIACAO"]
+tipo = "string"
+descricao = "Forma de disputa da candidatura: PARTIDO ISOLADO, COLIGAÇÃO ou FEDERAÇÃO."
+
+[[coluna]]
+nome = "numero_partido"
+nome_na_fonte = ["NR_PARTIDO"]
+tipo = "int32"
+separador_decimal = ","
+descricao = "Número eleitoral do partido (dois dígitos, por exemplo 13 ou 22)."
+
+[[coluna]]
+nome = "sigla_partido"
+nome_na_fonte = ["SG_PARTIDO"]
+tipo = "string"
+descricao = "Sigla do partido, como a fonte publica (até 13 caracteres)."
+
+[[coluna]]
+nome = "nome_partido"
+nome_na_fonte = ["NM_PARTIDO"]
+tipo = "string"
+descricao = "Nome do partido, como a fonte publica (a caixa varia entre arquivos)."
+
+[[coluna]]
+nome = "numero_federacao"
+nome_na_fonte = ["NR_FEDERACAO"]
+tipo = "int32"
+separador_decimal = ","
+sentinelas = ["-1"]
+descricao = "Número da federação partidária pela qual o partido concorre. O marcador -1 (sem federação) vira nulo."
+
+[[coluna]]
+nome = "nome_federacao"
+nome_na_fonte = ["NM_FEDERACAO"]
+tipo = "string"
+sentinelas = ["#NULO", "#NULO#"]
+descricao = "Nome da federação partidária. Os marcadores #NULO e #NULO# (sem federação) viram nulo."
+
+[[coluna]]
+nome = "sigla_federacao"
+nome_na_fonte = ["SG_FEDERACAO"]
+tipo = "string"
+sentinelas = ["#NULO", "#NULO#"]
+descricao = "Sigla da federação partidária, como a fonte publica (a forma varia: PT/PC do B/PV ou 13-PT/65-PC do B/43-PV). Os marcadores #NULO e #NULO# viram nulo."
+
+[[coluna]]
+nome = "descricao_composicao_federacao"
+nome_na_fonte = ["DS_COMPOSICAO_FEDERACAO"]
+tipo = "string"
+sentinelas = ["#NULO", "#NULO#"]
+descricao = "Partidos que compõem a federação, concatenados por barra, como a fonte publica. Os marcadores #NULO e #NULO# viram nulo."
+
+[[coluna]]
+nome = "sequencial_coligacao"
+nome_na_fonte = ["SQ_COLIGACAO"]
+tipo = "string"
+descricao = "Sequencial da coligação pela qual o partido concorre (11 ou 12 dígitos), gerado pelos sistemas eleitorais."
+
+[[coluna]]
+nome = "nome_coligacao"
+nome_na_fonte = ["NM_COLIGACAO"]
+tipo = "string"
+descricao = "Nome da coligação; PARTIDO ISOLADO e FEDERAÇÃO nas candidaturas que não são de coligação."
+
+[[coluna]]
+nome = "descricao_composicao_coligacao"
+nome_na_fonte = ["DS_COMPOSICAO_COLIGACAO"]
+tipo = "string"
+descricao = "Siglas dos partidos da coligação, concatenadas por barra ou vírgula, como a fonte publica."
+
+[[coluna]]
+nome = "sigla_uf_nascimento"
+nome_na_fonte = ["SG_UF_NASCIMENTO"]
+tipo = "string"
+descricao = "Sigla da UF de nascimento da pessoa candidata (ZZ para nascidos no exterior). Nas candidaturas com dados não divulgáveis a fonte publica o texto Não divulgável, que fica literal."
+
+[[coluna]]
+nome = "data_nascimento"
+nome_na_fonte = ["DT_NASCIMENTO"]
+tipo = "date"
+formato = "dmy"
+descricao = "Data de nascimento da pessoa candidata. Fica nula nas candidaturas com dados não divulgáveis."
+
+[[coluna]]
+nome = "numero_titulo_eleitoral_candidato"
+nome_na_fonte = ["NR_TITULO_ELEITORAL_CANDIDATO"]
+tipo = "string"
+sentinelas = ["-4"]
+descricao = "Número do título de eleitor da pessoa candidata (12 dígitos, zeros à esquerda preservados). O marcador -4 (não divulgável) vira nulo."
+
+[[coluna]]
+nome = "codigo_genero"
+nome_na_fonte = ["CD_GENERO"]
+tipo = "string"
+descricao = "Código do gênero: 2 (masculino) ou 4 (feminino); -4 quando não divulgável (literal)."
+
+[[coluna]]
+nome = "descricao_genero"
+nome_na_fonte = ["DS_GENERO"]
+tipo = "string"
+descricao = "Descrição do gênero declarado: MASCULINO, FEMININO ou NÃO DIVULGÁVEL (literal)."
+
+[[coluna]]
+nome = "codigo_grau_instrucao"
+nome_na_fonte = ["CD_GRAU_INSTRUCAO"]
+tipo = "string"
+descricao = "Código do grau de instrução (1 analfabeto, 2 lê e escreve, 3 a 8 do ensino fundamental incompleto ao superior completo); -4 quando não divulgável (literal)."
+
+[[coluna]]
+nome = "descricao_grau_instrucao"
+nome_na_fonte = ["DS_GRAU_INSTRUCAO"]
+tipo = "string"
+descricao = "Descrição do grau de instrução, como a fonte publica."
+
+[[coluna]]
+nome = "codigo_estado_civil"
+nome_na_fonte = ["CD_ESTADO_CIVIL"]
+tipo = "string"
+descricao = "Código do estado civil (1 solteiro, 3 casado, 5 viúvo, 7 separado judicialmente, 9 divorciado); -4 quando não divulgável (literal)."
+
+[[coluna]]
+nome = "descricao_estado_civil"
+nome_na_fonte = ["DS_ESTADO_CIVIL"]
+tipo = "string"
+descricao = "Descrição do estado civil, como a fonte publica."
+
+[[coluna]]
+nome = "codigo_cor_raca"
+nome_na_fonte = ["CD_COR_RACA"]
+tipo = "string"
+descricao = "Código da cor/raça autodeclarada (01 branca, 02 preta, 03 parda, 04 amarela, 05 indígena, 06 não informado), com zero à esquerda; -4 quando não divulgável (literal)."
+
+[[coluna]]
+nome = "descricao_cor_raca"
+nome_na_fonte = ["DS_COR_RACA"]
+tipo = "string"
+descricao = "Descrição da cor/raça autodeclarada, como a fonte publica."
+
+[[coluna]]
+nome = "codigo_ocupacao"
+nome_na_fonte = ["CD_OCUPACAO"]
+tipo = "string"
+descricao = "Código da ocupação declarada (por exemplo, 999 outros); -4 quando não divulgável (literal)."
+
+[[coluna]]
+nome = "descricao_ocupacao"
+nome_na_fonte = ["DS_OCUPACAO"]
+tipo = "string"
+descricao = "Descrição da ocupação declarada, como a fonte publica."
+
+[[coluna]]
+nome = "codigo_situacao_totalizacao_turno"
+nome_na_fonte = ["CD_SIT_TOT_TURNO"]
+tipo = "string"
+descricao = "Código da situação de totalização da candidatura no turno (por exemplo, 1 eleito, 2 eleito por QP, 3 eleito por média, 4 não eleito, 5 suplente, 6 vai para o 2º turno; -1 sem totalização). Legenda da fonte, literal."
+
+[[coluna]]
+nome = "descricao_situacao_totalizacao_turno"
+nome_na_fonte = ["DS_SIT_TOT_TURNO"]
+tipo = "string"
+descricao = "Descrição da situação de totalização da candidatura no turno (ELEITO, ELEITO POR QP, ELEITO POR MÉDIA, NÃO ELEITO, SUPLENTE, 2º TURNO; #NULO sem totalização), literal."

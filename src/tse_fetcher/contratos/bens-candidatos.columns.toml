@@ -1,0 +1,135 @@
+# Contrato de colunas do dataset tse/bens-candidatos.
+# Lido por tse_fetcher.lake.contrato(); descreve os CSV do repositório de dados eleitorais do TSE
+# (Latin-1, ponto e vírgula, campos entre aspas, datas DD/MM/AAAA, vírgula decimal) e o Parquet tipado que o conversor grava.
+# Marcadores de ausência da fonte: #NULO, #NULO# e -1 viram nulo em nomes, siglas, identificadores e números;
+# nas colunas de código de domínio fechado e na descrição que as acompanha, -1, -3, -4, #NULO e #NE ficam literais (legenda da fonte).
+
+[dataset]
+id = "bens-candidatos"
+contract_version = 2
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "data_geracao"
+nome_na_fonte = ["DT_GERACAO"]
+tipo = "date"
+formato = "dmy"
+descricao = "Data em que o TSE extraiu os dados para gerar o arquivo. Muda a cada regeração do arquivo, mesmo sem mudança nos dados; não é data de referência."
+
+[[coluna]]
+nome = "hora_geracao"
+nome_na_fonte = ["HH_GERACAO"]
+tipo = "string"
+descricao = "Hora da extração (HH:MM:SS, horário de Brasília), que acompanha data_geracao. Fica texto porque o contrato não tem tipo só de hora."
+
+[[coluna]]
+nome = "ano_eleicao"
+nome_na_fonte = ["ANO_ELEICAO"]
+tipo = "int32"
+separador_decimal = ","
+unidade = "ano"
+descricao = "Ano de referência da eleição (quatro dígitos)."
+
+[[coluna]]
+nome = "codigo_tipo_eleicao"
+nome_na_fonte = ["CD_TIPO_ELEICAO"]
+tipo = "string"
+descricao = "Código do tipo de eleição: 1 (suplementar), 2 (ordinária) ou 3 (consulta popular)."
+
+[[coluna]]
+nome = "nome_tipo_eleicao"
+nome_na_fonte = ["NM_TIPO_ELEICAO"]
+tipo = "string"
+descricao = "Nome do tipo de eleição, como a fonte publica (a grafia varia entre arquivos)."
+
+[[coluna]]
+nome = "codigo_eleicao"
+nome_na_fonte = ["CD_ELEICAO"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "Código único da eleição no âmbito da Justiça Eleitoral (uma eleição ordinária ou suplementar de um ano)."
+
+[[coluna]]
+nome = "descricao_eleicao"
+nome_na_fonte = ["DS_ELEICAO"]
+tipo = "string"
+descricao = "Descrição da eleição, como a fonte publica (por exemplo, Eleições Municipais 2024; a caixa varia entre arquivos)."
+
+[[coluna]]
+nome = "data_eleicao"
+nome_na_fonte = ["DT_ELEICAO"]
+tipo = "date"
+formato = "dmy"
+descricao = "Data em que a eleição ocorreu."
+
+[[coluna]]
+nome = "sigla_uf"
+nome_na_fonte = ["SG_UF"]
+tipo = "string"
+descricao = "Sigla da unidade da federação da candidatura ou da eleição (duas letras). Vale também BR (registros de âmbito nacional) e ZZ (exterior)."
+
+[[coluna]]
+nome = "sigla_unidade_eleitoral"
+nome_na_fonte = ["SG_UE"]
+tipo = "string"
+descricao = "Sigla da unidade eleitoral da candidatura: a sigla da UF (eleição estadual), BR (nacional) ou o código TSE do município (eleição municipal, até cinco dígitos)."
+
+[[coluna]]
+nome = "nome_unidade_eleitoral"
+nome_na_fonte = ["NM_UE"]
+tipo = "string"
+descricao = "Nome da unidade eleitoral: Brasil (nacional), o nome da UF (estadual) ou o nome do município (municipal)."
+
+[[coluna]]
+nome = "sequencial_candidato"
+nome_na_fonte = ["SQ_CANDIDATO"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "Sequencial da candidatura, gerado pelos sistemas eleitorais para cada eleição (11 ou 12 dígitos). Liga candidatos, bens, votação e prestação de contas dentro do mesmo ano; não é o número de urna."
+
+[[coluna]]
+nome = "numero_ordem_bem"
+nome_na_fonte = ["NR_ORDEM_BEM_CANDIDATO"]
+tipo = "int32"
+separador_decimal = ","
+descricao = "Posição do bem na sequência de bens declarados pela candidatura (1, 2, 3...)."
+
+[[coluna]]
+nome = "codigo_tipo_bem"
+nome_na_fonte = ["CD_TIPO_BEM_CANDIDATO"]
+tipo = "string"
+descricao = "Código do tipo do bem patrimonial declarado (por exemplo, 21 veículo automotor, 12 casa, 13 terreno)."
+
+[[coluna]]
+nome = "descricao_tipo_bem"
+nome_na_fonte = ["DS_TIPO_BEM_CANDIDATO"]
+tipo = "string"
+descricao = "Descrição do tipo do bem patrimonial declarado, como a fonte publica."
+
+[[coluna]]
+nome = "descricao_bem"
+nome_na_fonte = ["DS_BEM_CANDIDATO"]
+tipo = "string"
+sentinelas = ["#NULO", "#NULO#"]
+descricao = "Descrição detalhada do bem, texto livre da candidatura (pode ter quebra de linha). Os marcadores #NULO e #NULO# (sem descrição) viram nulo."
+
+[[coluna]]
+nome = "valor_bem"
+nome_na_fonte = ["VR_BEM_CANDIDATO"]
+tipo = "decimal(18,2)"
+separador_decimal = ","
+unidade = "R$"
+descricao = "Valor do bem declarado, em reais, com duas casas decimais."
+
+[[coluna]]
+nome = "data_ultima_atualizacao_bem"
+nome_na_fonte = ["DT_ULT_ATUAL_BEM_CANDIDATO"]
+tipo = "date"
+formato = "dmy"
+descricao = "Data da última atualização do bem no sistema de candidaturas."
+
+[[coluna]]
+nome = "hora_ultima_atualizacao_bem"
+nome_na_fonte = ["HH_ULT_ATUAL_BEM_CANDIDATO"]
+tipo = "string"
+descricao = "Hora (HH:MM:SS) da última atualização do bem, que acompanha data_ultima_atualizacao_bem."

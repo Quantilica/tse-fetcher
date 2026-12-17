@@ -13,6 +13,15 @@ Datasets in the Lake:
 - ``motivo-cassacao``
 - ``vagas``
 - ``boletim-urna``
+
+Os quatro datasets que o conversor declara (``DECLARED_DATASETS``) gravam Parquet
+tipado (``quantilica.schema_version`` 2). Cada um tem um contrato de colunas,
+empacotado em ``contratos/<dataset_id>.columns.toml`` e lido por :func:`contrato`:
+nomeia as colunas do lake (sem os prefixos crípticos da fonte), casa cada uma com o
+cabeçalho do CSV (``nome_na_fonte``) e diz como é lida (datas ``DD/MM/AAAA``, vírgula
+decimal, marcadores ``#NULO`` e ``-1``). Uma coluna do CSV que o contrato não declara
+é erro, e um valor que não converte, além da tolerância do contrato, também. Os
+datasets conhecidos e não declarados não têm contrato e continuam em texto.
 """
 
 from __future__ import annotations
@@ -23,13 +32,17 @@ import tempfile
 import zipfile
 from contextlib import ExitStack
 from dataclasses import dataclass, field
+from functools import cache
+from importlib import resources
 from pathlib import Path
 
 try:
     import duckdb
     from quantilica.analytics.lake import LakeError, LakeWriter, output_id
+    from quantilica.analytics.schema import DataContract
     from quantilica.core.files import decompress_archive
     from quantilica.core.lake import (
+        SCHEMA_VERSION,
         DatasetDescriptor,
         composite_file_key,
         file_key,
@@ -48,6 +61,10 @@ from tse_fetcher import __version__
 logger = logging.getLogger(__name__)
 
 SOURCE_ID = "tse"
+
+CONTRACTS_PACKAGE = "tse_fetcher"
+CONTRACTS_DIR = "contratos"
+CONTRACT_SUFFIX = ".columns.toml"
 
 #: Revisão do layout do lake para os ZIPs: incremente SÓ quando mudar como chaves,
 #: partições ou o filtro de membros são derivados (``resolve_partitions``,
@@ -94,6 +111,39 @@ DECLARED_DATASETS = [
     "prestacao-contas",
     "votacao-munzona",
 ]
+
+
+@cache
+def contrato(dataset_id: str) -> DataContract:
+    """Return the packaged column contract of ``dataset_id`` (cached).
+
+    The contract is ``contratos/<dataset_id>.columns.toml`` inside the package,
+    read through :mod:`importlib.resources` so it also works from a wheel.
+
+    Raises:
+        FileNotFoundError: The dataset has no packaged contract.
+        ContratoInvalido: The contract breaks the rules of a typed contract.
+    """
+    resource = (
+        resources.files(CONTRACTS_PACKAGE)
+        / CONTRACTS_DIR
+        / f"{dataset_id}{CONTRACT_SUFFIX}"
+    )
+    if not resource.is_file():
+        raise FileNotFoundError(
+            f"sem contrato de colunas empacotado para {dataset_id!r}"
+        )
+    return DataContract.from_toml(resource.read_text(encoding="utf-8"))
+
+
+def _contrato_do_dataset(dataset_id: str) -> DataContract | None:
+    """The contract of a declared dataset; ``None`` for the known-but-undeclared ones.
+
+    Those are still converted when their files show up in the input directory, as
+    text, because the fetcher does not download them and no contract was written.
+    """
+    return contrato(dataset_id) if dataset_id in DECLARED_DATASETS else None
+
 
 _ALIASES: dict[str, str] = {
     "bens": "bens-candidatos",
@@ -277,6 +327,17 @@ def _conferir_brasil(zip_path: Path, brasil: Path, irmaos: list[Path]) -> None:
     )
 
 
+def _one_line(exc: BaseException, limit: int = 1500) -> str:
+    """The error message on one line, so a cast failure keeps its column and examples.
+
+    The writer's message for a failed cast lists the columns on the lines after the
+    first; keeping only the first would hide which column broke.
+    """
+    parts = [line.strip() for line in str(exc).splitlines() if line.strip()]
+    text = " ".join(parts) if parts else repr(exc)
+    return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
 def count_csv_records(path: Path) -> int:
     """Linhas de dados de um CSV (sem o cabeçalho), sem carregá-lo na memória.
 
@@ -294,12 +355,26 @@ def count_csv_records(path: Path) -> int:
     return max(registros - 1, 0)
 
 
-def _zip_converter_tag() -> str:
-    """Tag gravada nos Parquets de ZIP: só a revisão do layout, nunca a versão."""
-    return f"tse-fetcher layout-{LAKE_LAYOUT_REVISION}"
+def _zip_converter_tag(contract: DataContract | None = None) -> str:
+    """Tag dos Parquets de ZIP: revisão do layout e contrato, nunca a versão do pacote.
+
+    O sha256 do contrato entra na tag porque ``origin_complete`` só confere a
+    *versão* do contrato (``contract_version``): sem ele, editar um contrato sem
+    subir a versão deixaria o ZIP "em dia" com as colunas antigas.
+    """
+    tag = f"tse-fetcher layout-{LAKE_LAYOUT_REVISION}"
+    if contract is not None:
+        tag += f" contrato-{contract.sha256()[:12]}"
+    return tag
 
 
-def _zip_em_dia(writer: LakeWriter, zip_path: Path) -> int | None:
+def _versao_do_contrato(contract: DataContract | None) -> int | None:
+    return contract.version if contract is not None else None
+
+
+def _zip_em_dia(
+    writer: LakeWriter, zip_path: Path, contract: DataContract | None = None
+) -> int | None:
     """Quantas saídas do ZIP já estão no lake, sem abrir nem extrair o ZIP.
 
     A partição de cada membro (``uf``, ``tabela``) sai do nome do membro dentro
@@ -313,22 +388,27 @@ def _zip_em_dia(writer: LakeWriter, zip_path: Path) -> int | None:
     Devolve o número de saídas, ou ``None`` quando o ZIP não está completo no
     lake (conversão interrompida, membro que falhou, membro com erro que se repete
     a cada build, Parquet gravado antes da declaração, outro sha256, outra
-    revisão): aí o ZIP é aberto e convertido como antes. Com ``force``, sempre
-    ``None``.
+    revisão ou outro contrato): aí o ZIP é aberto e convertido como antes. Com
+    ``force``, sempre ``None``.
 
     Os nomes dos membros e suas partições só se conhecem abrindo o ZIP, então
     ``expected=`` não cabe aqui.
     """
+    versao = _versao_do_contrato(contract)
     if writer.force or not writer.origin_complete(
-        zip_path, converter=_zip_converter_tag()
+        zip_path,
+        contract_version=versao,
+        converter=_zip_converter_tag(contract),
     ):
         return None
-    saidas = writer.origin_outputs(zip_path)
+    saidas = writer.origin_outputs(zip_path, contract_version=versao)
     return len(saidas) if saidas else None
 
 
-def _revisao_do_layout_velha(writer: LakeWriter, zip_path: Path) -> bool:
-    """O ZIP está completo no lake, mas gravado em outra revisão do layout.
+def _revisao_do_layout_velha(
+    writer: LakeWriter, zip_path: Path, contract: DataContract | None = None
+) -> bool:
+    """O ZIP está completo no lake, mas gravado em outra revisão do layout ou contrato.
 
     Nesse caso o conteúdo antigo ainda "está em dia" para o ``is_current`` de cada
     membro (mesmo sha256, mesma declaração), que pularia a regravação e deixaria a
@@ -337,8 +417,11 @@ def _revisao_do_layout_velha(writer: LakeWriter, zip_path: Path) -> bool:
     """
     if writer.force:
         return False
-    return writer.origin_complete(zip_path) and not writer.origin_complete(
-        zip_path, converter=_zip_converter_tag()
+    versao = _versao_do_contrato(contract)
+    return writer.origin_complete(
+        zip_path, contract_version=versao
+    ) and not writer.origin_complete(
+        zip_path, contract_version=versao, converter=_zip_converter_tag(contract)
     )
 
 
@@ -499,6 +582,7 @@ class LakeConverter:
                         dataset_id,
                     )
 
+                contract = _contrato_do_dataset(dataset_id)
                 part_keys = (
                     ["ano", "tabela", "uf"]
                     if dataset_id == "prestacao-contas"
@@ -514,6 +598,9 @@ class LakeConverter:
                             alias=dataset_id.replace("-", "_"),
                             partition_keys=part_keys,
                             partition_types=partition_types_for(part_keys),
+                            schema_version=(
+                                SCHEMA_VERSION if contract is not None else None
+                            ),
                         ),
                         force=force,
                     )
@@ -547,6 +634,7 @@ class LakeConverter:
                             partitions=part_vals,
                             file_key_name=key,
                             converter=f"tse-fetcher {__version__}",
+                            contract=contract,
                             **_CSV_DIALECT,
                         )
                         if written.status == "skipped":
@@ -558,9 +646,9 @@ class LakeConverter:
                         # Em dia no lake: pula antes de abrir o ZIP no bruto.
                         zip_writer = writer
                         try:
-                            em_dia = _zip_em_dia(writer, path)
+                            em_dia = _zip_em_dia(writer, path, contract)
                             if em_dia is None and _revisao_do_layout_velha(
-                                writer, path
+                                writer, path, contract
                             ):
                                 zip_writer = LakeWriter(
                                     writer.dataset_dir, writer.descriptor, force=True
@@ -662,8 +750,9 @@ class LakeConverter:
                                         partitions=part_vals,
                                         file_key_name=texto,
                                         src_origin=path,
-                                        converter=_zip_converter_tag(),
+                                        converter=_zip_converter_tag(contract),
                                         origin_outputs=declaradas,
+                                        contract=contract,
                                         **_CSV_DIALECT,
                                     )
                                     if written.status == "skipped":
@@ -678,9 +767,7 @@ class LakeConverter:
                     duckdb.Error,
                     Exception,
                 ) as exc:
-                    message = str(exc).strip()
-                    first_line = message.splitlines()[0] if message else repr(exc)
-                    result.errors.append(f"{path.name}: {first_line}")
+                    result.errors.append(f"{path.name}: {_one_line(exc)}")
                     continue
 
         return result
