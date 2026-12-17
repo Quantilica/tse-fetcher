@@ -37,4 +37,4 @@ O `tse-fetcher` coleta do repositório de dados eleitorais do Tribunal Superior 
 |---|---|---|
 | 2020 | Prestação de contas passa a ser um arquivo nacional único por ano; os arquivos por UF anteriores foram removidos do CDN | `prestacao-contas` |
 | 2024 | CPF do candidato não divulgado (`-4`); situação do registro de candidatura deixa de ser preenchida (`#NE`) | `candidatos` |
-| 2020 | Colunas de diploma da votação por município e zona mudam de nome (`..._diploma` para `..._dconst_diploma`) | `votacao-munzona` |
+| 2020 | Colunas de diploma da votação por município e zona mudam de nome (`..._diploma` para `..._dconst_diploma`); no lake são uma coluna só | `votacao-munzona` |

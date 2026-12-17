@@ -209,28 +209,16 @@ tipo = "string"
 descricao = "Descrição da situação da cassação do mandato (CASSADO, CASSADO COM RECURSO, REGULAR, LEVANTADO). #NE (não registrada naquele ano) antes de 2024 e #NULO (em branco na fonte) quando sem situação, literais por fazerem par com o código."
 
 [[coluna]]
-nome = "codigo_situacao_diploma"
-nome_na_fonte = ["CD_SITUACAO_DIPLOMA"]
-tipo = "string"
-descricao = "Código da situação do diploma, coluna só do arquivo de 2018 (o LEIAME não a descreve); vale -3 (#NE: informação não registrada naquele ano) em todas as linhas. Nos arquivos seguintes a coluna se chama codigo_situacao_desconstituicao_diploma. Legenda da fonte, literal."
-
-[[coluna]]
-nome = "descricao_situacao_diploma"
-nome_na_fonte = ["DS_SITUACAO_DIPLOMA"]
-tipo = "string"
-descricao = "Descrição da situação do diploma, coluna só do arquivo de 2018; vale #NE (informação não registrada naquele ano) em todas as linhas, literal. Nos arquivos seguintes a coluna se chama descricao_situacao_desconstituicao_diploma."
-
-[[coluna]]
 nome = "codigo_situacao_desconstituicao_diploma"
-nome_na_fonte = ["CD_SITUACAO_DCONST_DIPLOMA"]
+nome_na_fonte = ["CD_SITUACAO_DCONST_DIPLOMA", "CD_SITUACAO_DIPLOMA"]
 tipo = "string"
-descricao = "Código da situação da candidatura quanto à desconstituição do diploma, de 2020 em diante (no arquivo de 2018 a coluna não existe). Legenda da fonte, literal: -1 (#NULO numérico, em branco), -3 (#NE, não registrada naquele ano) e os códigos de situação."
+descricao = "Código da situação da candidatura quanto à desconstituição do diploma (aplicável só a partir das eleições de 2024, segundo o LEIAME). A mesma posição do cabeçalho (31ª coluna) se chama CD_SITUACAO_DIPLOMA no arquivo de 2018, publicado antes da renomeação, e CD_SITUACAO_DCONST_DIPLOMA nos demais; no lake é uma coluna só. Legenda da fonte, literal: -1 (#NULO numérico, em branco), -3 (#NE, não registrada naquele ano; é o único valor de 2018, 2020 e 2022) e os códigos de situação."
 
 [[coluna]]
 nome = "descricao_situacao_desconstituicao_diploma"
-nome_na_fonte = ["DS_SITUACAO_DCONST_DIPLOMA"]
+nome_na_fonte = ["DS_SITUACAO_DCONST_DIPLOMA", "DS_SITUACAO_DIPLOMA"]
 tipo = "string"
-descricao = "Descrição da situação quanto à desconstituição do diploma (CANCELADO, REGULAR, CANCELADO COM RECURSO; #NE (não registrada naquele ano) e #NULO (em branco) são marcadores da fonte, literais por fazerem par com o código)."
+descricao = "Descrição da situação quanto à desconstituição do diploma (CANCELADO, REGULAR, CANCELADO COM RECURSO; #NE, não registrada naquele ano, e #NULO, em branco, são marcadores da fonte, literais por fazerem par com o código). No arquivo de 2018 o cabeçalho é DS_SITUACAO_DIPLOMA, a mesma posição (32ª coluna)."
 
 [[coluna]]
 nome = "tipo_agremiacao"

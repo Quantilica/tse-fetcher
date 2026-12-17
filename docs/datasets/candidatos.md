@@ -68,7 +68,7 @@ Cadastro das candidaturas registradas na Justiça Eleitoral a cada eleição, pu
 | Colunas | 51 |
 | Unidades de medida | — |
 | Dados pessoais | `cpf_candidato` (CPF); `nome_candidato` (nome); `nome_urna_candidato` (nome); `nome_social_candidato` (nome social); `email_candidato` (e-mail (na prática sempre "NÃO DIVULGÁVEL")); `data_nascimento` (data de nascimento); `numero_titulo_eleitoral_candidato` (título de eleitor); `sigla_uf_nascimento` (naturalidade); `codigo_genero` (gênero); `descricao_genero` (gênero); `codigo_cor_raca` (cor/raça (dado sensível)); `descricao_cor_raca` (cor/raça (dado sensível)); `codigo_estado_civil` (estado civil); `descricao_estado_civil` (estado civil); `codigo_grau_instrucao` (escolaridade); `descricao_grau_instrucao` (escolaridade); `codigo_ocupacao` (ocupação); `descricao_ocupacao` (ocupação); `sequencial_candidato` (identificador da pessoa candidata) |
-| Eras | 2022: o cabeçalho passa de 50 para 51 colunas: entra `NR_CNPJ_CANDIDATO` (`cnpj_candidato` no lake); nos anos anteriores a coluna é nula; 2024: `codigo_situacao_candidatura` e `descricao_situacao_candidatura` deixam de ser preenchidas (`-3`/`#NE`) e `cpf_candidato` passa a vir `-4` (não divulgável, nulo no lake) em todas as linhas |
+| Eras | 2022: o cabeçalho passa de 50 para 51 colunas: entra `NR_CNPJ_CANDIDATO` (`cnpj_candidato` no lake); nos anos anteriores a coluna é nula; 2024: `codigo_situacao_candidatura` e `descricao_situacao_candidatura` deixam de ser preenchidas (`-3`/`#NE`) e `cpf_candidato` passa a vir `-4` (dado pessoal não divulgável, literal no lake) em todas as linhas |
 | Revisado em | 2026-11-10 |
 | Versão do fetcher | 0.3.3 |
 

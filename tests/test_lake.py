@@ -157,7 +157,7 @@ def test_convert_csv_and_zip(tmp_path: Path, lake_converter: LakeConverter) -> N
     )
     assert vm_parquet.is_file()
     df_vm = pl.read_parquet(vm_parquet)
-    assert df_vm.shape == (2, 52)  # as colunas do contrato; as que o CSV não tem, nulas
+    assert df_vm.shape == (2, 50)  # as colunas do contrato; as que o CSV não tem, nulas
     assert df_vm["quantidade_votos_nominais"].to_list() == [500, 300]
     assert df_vm["nome_urna_candidato"].to_list() == ["Candidato A", "Candidato B"]
 

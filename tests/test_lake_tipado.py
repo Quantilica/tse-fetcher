@@ -851,7 +851,7 @@ def test_multiline_free_text_is_one_record(tmp_path: Path) -> None:
     ]
 
 
-def test_voting_flag_and_diploma_columns_of_2018_and_later(tmp_path: Path) -> None:
+def test_diploma_columns_of_both_eras_are_one_column(tmp_path: Path) -> None:
     case = CASES[2]
     header_2018 = [h.replace("_DCONST_DIPLOMA", "_DIPLOMA") for h in case.header]
     rows = [{"ST_VOTO_EM_TRANSITO": "S", "CD_SITUACAO_DIPLOMA": "-3"}, {}]
@@ -859,12 +859,56 @@ def test_voting_flag_and_diploma_columns_of_2018_and_later(tmp_path: Path) -> No
     result, lake = _convert(tmp_path, case, rows=rows, header=header_2018)
 
     assert result.errors == []
-    out = pq.read_table(_parquet_da_tabela(lake, case)).to_pylist()
+    arquivo = _parquet_da_tabela(lake, case)
+    out = pq.read_table(arquivo).to_pylist()
     assert out[0]["voto_em_transito"] is True
-    assert out[0]["codigo_situacao_diploma"] == "-3"
-    assert out[0]["descricao_situacao_diploma"] == "#NE"
-    assert out[0]["codigo_situacao_desconstituicao_diploma"] is None
+    # O cabeçalho de 2018 (DIPLOMA) cai na mesma coluna do de 2020 em diante (DCONST).
+    assert out[0]["codigo_situacao_desconstituicao_diploma"] == "-3"
+    assert out[0]["descricao_situacao_desconstituicao_diploma"] == "#NE"
+    assert "codigo_situacao_diploma" not in pq.read_schema(arquivo).names
+    assert "quantilica.missing_columns" not in (
+        pq.read_schema(arquivo).metadata or {}
+    ).keys() or not json.loads(
+        pq.read_schema(arquivo).metadata[b"quantilica.missing_columns"]
+    )
     assert out[0]["tipo_abrangencia"] == "ESTADUAL"
+
+
+def test_both_eras_give_the_same_schema_and_the_dataset_is_consistent(
+    tmp_path: Path,
+) -> None:
+    case = CASES[2]
+    raw, lake = tmp_path / "raw", tmp_path / "lake"
+    header_2018 = [h.replace("_DCONST_DIPLOMA", "_DIPLOMA") for h in case.header]
+    for ano, header in ((2018, header_2018), (2022, case.header)):
+        path = raw / case.dataset_id / f"votacao_candidato_munzona_{ano}.zip"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(path, "w") as zf:
+            zf.writestr(
+                f"votacao_candidato_munzona_{ano}_SP.csv",
+                _csv(header, [{}, {}], None),
+            )
+
+    result = converter.convert(raw, lake, datasets=[case.dataset_id])
+
+    assert (result.converted, result.errors) == (2, [])
+    esquemas = {
+        tuple((f.name, str(f.type)) for f in pq.read_schema(p))
+        for p in _parquets(lake, case.dataset_id)
+    }
+    assert len(esquemas) == 1
+    assert len(next(iter(esquemas))) == 50
+    assert check_dataset(lake / SOURCE_ID / case.dataset_id) == []
+
+
+def test_no_column_of_the_contract_is_declared_twice_for_the_same_header() -> None:
+    for dataset_id in DECLARED_DATASETS:
+        chaves: dict[str, str] = {}
+        for f in contrato(dataset_id).fields:
+            for n in f.nome_na_fonte:
+                k = chave_de_casamento(n)
+                assert k not in chaves, (dataset_id, n, f.name, chaves[k])
+                chaves[k] = f.name
 
 
 def test_municipality_code_is_the_tse_code_as_text(tmp_path: Path) -> None:

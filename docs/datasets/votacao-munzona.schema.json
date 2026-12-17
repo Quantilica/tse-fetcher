@@ -1,7 +1,7 @@
 {
   "fonte": "tse",
   "dataset": "votacao-munzona",
-  "gerado_em": "2026-12-17T11:18:26+00:00",
+  "gerado_em": "2026-12-17T12:31:09+00:00",
   "particoes": [
     "ano",
     "uf"
@@ -256,27 +256,11 @@
       "periodo_fim": "2026"
     },
     {
-      "nome": "codigo_situacao_diploma",
-      "tipos": [
-        "string"
-      ],
-      "periodo_inicio": "2018",
-      "periodo_fim": "2018"
-    },
-    {
-      "nome": "descricao_situacao_diploma",
-      "tipos": [
-        "string"
-      ],
-      "periodo_inicio": "2018",
-      "periodo_fim": "2018"
-    },
-    {
       "nome": "codigo_situacao_desconstituicao_diploma",
       "tipos": [
         "string"
       ],
-      "periodo_inicio": "2020",
+      "periodo_inicio": "2018",
       "periodo_fim": "2026"
     },
     {
@@ -284,7 +268,7 @@
       "tipos": [
         "string"
       ],
-      "periodo_inicio": "2020",
+      "periodo_inicio": "2018",
       "periodo_fim": "2026"
     },
     {
