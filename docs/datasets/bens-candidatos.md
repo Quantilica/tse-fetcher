@@ -81,7 +81,7 @@ Descrições do LEIAME oficial do TSE (bem_candidato); onde o texto não define 
 | `codigo_eleicao` | `CD_ELEICAO` | texto | Código único da eleição no âmbito da Justiça Eleitoral (uma eleição ordinária ou suplementar de um ano). | — | 2018 a 2026 |
 | `descricao_eleicao` | `DS_ELEICAO` | texto | Descrição da eleição, como a fonte publica (por exemplo, Eleições Municipais 2024; a caixa varia entre arquivos). | — | 2018 a 2026 |
 | `data_eleicao` | `DT_ELEICAO` | data | Data em que a eleição ocorreu. | — | 2018 a 2026 |
-| `sigla_uf` | `SG_UF` | texto | Sigla da unidade da federação da candidatura ou da eleição (duas letras). Vale também BR (registros de âmbito nacional) e ZZ (exterior). | — | 2018 a 2026 |
+| `sigla_uf` | `SG_UF` | texto | Sigla da unidade da federação da candidatura ou da eleição (duas letras). Vale também BR (âmbito nacional), VT (voto em trânsito) e ZZ (exterior), segundo o LEIAME. | — | 2018 a 2026 |
 | `sigla_unidade_eleitoral` | `SG_UE` | texto | Sigla da unidade eleitoral da candidatura: a sigla da UF (eleição estadual), BR (nacional) ou o código TSE do município (eleição municipal, até cinco dígitos). | — | 2018 a 2026 |
 | `nome_unidade_eleitoral` | `NM_UE` | texto | Nome da unidade eleitoral: Brasil (nacional), o nome da UF (estadual) ou o nome do município (municipal). | — | 2018 a 2026 |
 | `sequencial_candidato` | `SQ_CANDIDATO` | texto | Sequencial da candidatura, gerado pelos sistemas eleitorais para cada eleição (11 ou 12 dígitos). Liga candidatos, bens, votação e prestação de contas dentro do mesmo ano; não é o número de urna. | — | 2018 a 2026 |

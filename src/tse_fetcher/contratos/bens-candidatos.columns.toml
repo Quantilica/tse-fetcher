@@ -1,8 +1,10 @@
 # Contrato de colunas do dataset tse/bens-candidatos.
 # Lido por tse_fetcher.lake.contrato(); descreve os CSV do repositório de dados eleitorais do TSE
 # (Latin-1, ponto e vírgula, campos entre aspas, datas DD/MM/AAAA, vírgula decimal) e o Parquet tipado que o conversor grava.
-# Marcadores de ausência da fonte: #NULO, #NULO# e -1 viram nulo em nomes, siglas, identificadores e números;
-# nas colunas de código de domínio fechado e na descrição que as acompanha, -1, -3, -4, #NULO e #NE ficam literais (legenda da fonte).
+# Marcadores da fonte (LEIAME do TSE): #NULO (e -1, nos campos numéricos) é informação em branco e vira nulo nos nomes,
+# siglas, identificadores e números. Ficam literais: #NE (e -3), informação não registrada naquele ano; -4 e
+# NÃO DIVULGÁVEL, dado pessoal não divulgável; e, nas colunas de código de domínio fechado e na descrição que
+# as acompanha, também -1 e #NULO (legenda do código).
 
 [dataset]
 id = "bens-candidatos"
@@ -66,7 +68,7 @@ descricao = "Data em que a eleição ocorreu."
 nome = "sigla_uf"
 nome_na_fonte = ["SG_UF"]
 tipo = "string"
-descricao = "Sigla da unidade da federação da candidatura ou da eleição (duas letras). Vale também BR (registros de âmbito nacional) e ZZ (exterior)."
+descricao = "Sigla da unidade da federação da candidatura ou da eleição (duas letras). Vale também BR (âmbito nacional), VT (voto em trânsito) e ZZ (exterior), segundo o LEIAME."
 
 [[coluna]]
 nome = "sigla_unidade_eleitoral"

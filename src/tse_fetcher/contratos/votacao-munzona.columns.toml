@@ -1,8 +1,10 @@
 # Contrato de colunas do dataset tse/votacao-munzona.
 # Lido por tse_fetcher.lake.contrato(); descreve os CSV do repositório de dados eleitorais do TSE
 # (Latin-1, ponto e vírgula, campos entre aspas, datas DD/MM/AAAA, vírgula decimal) e o Parquet tipado que o conversor grava.
-# Marcadores de ausência da fonte: #NULO, #NULO# e -1 viram nulo em nomes, siglas, identificadores e números;
-# nas colunas de código de domínio fechado e na descrição que as acompanha, -1, -3, -4, #NULO e #NE ficam literais (legenda da fonte).
+# Marcadores da fonte (LEIAME do TSE): #NULO (e -1, nos campos numéricos) é informação em branco e vira nulo nos nomes,
+# siglas, identificadores e números. Ficam literais: #NE (e -3), informação não registrada naquele ano; -4 e
+# NÃO DIVULGÁVEL, dado pessoal não divulgável; e, nas colunas de código de domínio fechado e na descrição que
+# as acompanha, também -1 e #NULO (legenda do código).
 
 [dataset]
 id = "votacao-munzona"
@@ -79,7 +81,7 @@ descricao = "Abrangência territorial da eleição, em uma letra nesta tabela: M
 nome = "sigla_uf"
 nome_na_fonte = ["SG_UF"]
 tipo = "string"
-descricao = "Sigla da unidade da federação da candidatura ou da eleição (duas letras). Vale também BR (registros de âmbito nacional) e ZZ (exterior)."
+descricao = "Sigla da unidade da federação da candidatura ou da eleição (duas letras). Vale também BR (âmbito nacional), VT (voto em trânsito) e ZZ (exterior), segundo o LEIAME."
 
 [[coluna]]
 nome = "sigla_unidade_eleitoral"
@@ -162,13 +164,13 @@ descricao = "Nome social da pessoa candidata. Os marcadores #NULO e #NULO# (sem 
 nome = "codigo_situacao_candidatura"
 nome_na_fonte = ["CD_SITUACAO_CANDIDATURA"]
 tipo = "string"
-descricao = "Código da situação do registro de candidatura. Só é preenchido até as eleições de 2022; depois vale -3 (não existe). Legenda da fonte: -3 e demais códigos ficam literais."
+descricao = "Código da situação do registro de candidatura. Só é preenchido até as eleições de 2022; depois vale -3 (#NE: informação não registrada naquele ano, segundo o LEIAME). Legenda da fonte: -3 e os demais códigos ficam literais."
 
 [[coluna]]
 nome = "descricao_situacao_candidatura"
 nome_na_fonte = ["DS_SITUACAO_CANDIDATURA"]
 tipo = "string"
-descricao = "Descrição da situação do registro de candidatura (APTO, INAPTO, CADASTRADO). Só é preenchida até 2022; depois vale #NE (não existe), literal."
+descricao = "Descrição da situação do registro de candidatura (APTO, INAPTO, CADASTRADO). Só é preenchida até 2022; depois vale #NE (informação não registrada naquele ano, segundo o LEIAME), literal."
 
 [[coluna]]
 nome = "codigo_detalhe_situacao_candidatura"
@@ -198,37 +200,37 @@ descricao = "Descrição da situação do julgamento do registro. Só a partir d
 nome = "codigo_situacao_cassacao"
 nome_na_fonte = ["CD_SITUACAO_CASSACAO"]
 tipo = "string"
-descricao = "Código da situação da cassação do mandato. Só a partir de 2024; antes -3; -1 quando em branco (literal)."
+descricao = "Código da situação da cassação do mandato. Só a partir de 2024; antes -3 (#NE, não registrada naquele ano); -1 (#NULO numérico, em branco na fonte), ambos literais por serem legenda do código."
 
 [[coluna]]
 nome = "descricao_situacao_cassacao"
 nome_na_fonte = ["DS_SITUACAO_CASSACAO"]
 tipo = "string"
-descricao = "Descrição da situação da cassação do mandato (CASSADO, CASSADO COM RECURSO, REGULAR, LEVANTADO). #NE antes de 2024 e #NULO em branco (literal)."
+descricao = "Descrição da situação da cassação do mandato (CASSADO, CASSADO COM RECURSO, REGULAR, LEVANTADO). #NE (não registrada naquele ano) antes de 2024 e #NULO (em branco na fonte) quando sem situação, literais por fazerem par com o código."
 
 [[coluna]]
 nome = "codigo_situacao_diploma"
 nome_na_fonte = ["CD_SITUACAO_DIPLOMA"]
 tipo = "string"
-descricao = "Código da situação do diploma, coluna só do arquivo de 2018 (o LEIAME não a descreve); vale -3 (não existe) em todas as linhas. Nos arquivos seguintes a coluna se chama codigo_situacao_desconstituicao_diploma. Legenda da fonte, literal."
+descricao = "Código da situação do diploma, coluna só do arquivo de 2018 (o LEIAME não a descreve); vale -3 (#NE: informação não registrada naquele ano) em todas as linhas. Nos arquivos seguintes a coluna se chama codigo_situacao_desconstituicao_diploma. Legenda da fonte, literal."
 
 [[coluna]]
 nome = "descricao_situacao_diploma"
 nome_na_fonte = ["DS_SITUACAO_DIPLOMA"]
 tipo = "string"
-descricao = "Descrição da situação do diploma, coluna só do arquivo de 2018; vale #NE (não existe) em todas as linhas, literal. Nos arquivos seguintes a coluna se chama descricao_situacao_desconstituicao_diploma."
+descricao = "Descrição da situação do diploma, coluna só do arquivo de 2018; vale #NE (informação não registrada naquele ano) em todas as linhas, literal. Nos arquivos seguintes a coluna se chama descricao_situacao_desconstituicao_diploma."
 
 [[coluna]]
 nome = "codigo_situacao_desconstituicao_diploma"
 nome_na_fonte = ["CD_SITUACAO_DCONST_DIPLOMA"]
 tipo = "string"
-descricao = "Código da situação da candidatura quanto à desconstituição do diploma, de 2020 em diante (no arquivo de 2018 a coluna não existe). Legenda da fonte (-1, -3 e os códigos de situação), literal."
+descricao = "Código da situação da candidatura quanto à desconstituição do diploma, de 2020 em diante (no arquivo de 2018 a coluna não existe). Legenda da fonte, literal: -1 (#NULO numérico, em branco), -3 (#NE, não registrada naquele ano) e os códigos de situação."
 
 [[coluna]]
 nome = "descricao_situacao_desconstituicao_diploma"
 nome_na_fonte = ["DS_SITUACAO_DCONST_DIPLOMA"]
 tipo = "string"
-descricao = "Descrição da situação quanto à desconstituição do diploma (CANCELADO, REGULAR, CANCELADO COM RECURSO; #NE e #NULO são marcadores da fonte, literais)."
+descricao = "Descrição da situação quanto à desconstituição do diploma (CANCELADO, REGULAR, CANCELADO COM RECURSO; #NE (não registrada naquele ano) e #NULO (em branco) são marcadores da fonte, literais por fazerem par com o código)."
 
 [[coluna]]
 nome = "tipo_agremiacao"
@@ -336,10 +338,10 @@ descricao = "Votos nominais válidos: igual a quantidade_votos_nominais quando a
 nome = "codigo_situacao_totalizacao_turno"
 nome_na_fonte = ["CD_SIT_TOT_TURNO"]
 tipo = "string"
-descricao = "Código da situação de totalização da candidatura no turno (por exemplo, 1 eleito, 2 eleito por QP, 3 eleito por média, 4 não eleito, 5 suplente, 6 vai para o 2º turno; -1 sem totalização). Legenda da fonte, literal."
+descricao = "Código da situação de totalização da candidatura no turno (por exemplo, 1 eleito, 2 eleito por QP, 3 eleito por média, 4 não eleito, 5 suplente, 6 vai para o 2º turno; -1 é o #NULO numérico da fonte, em branco, mantido literal por fazer par com a descrição)."
 
 [[coluna]]
 nome = "descricao_situacao_totalizacao_turno"
 nome_na_fonte = ["DS_SIT_TOT_TURNO"]
 tipo = "string"
-descricao = "Descrição da situação de totalização da candidatura no turno (ELEITO, ELEITO POR QP, ELEITO POR MÉDIA, NÃO ELEITO, SUPLENTE, 2º TURNO; #NULO sem totalização), literal."
+descricao = "Descrição da situação de totalização da candidatura no turno (ELEITO, ELEITO POR QP, ELEITO POR MÉDIA, NÃO ELEITO, SUPLENTE, 2º TURNO; #NULO é o campo em branco da fonte, mantido literal por fazer par com o código)."

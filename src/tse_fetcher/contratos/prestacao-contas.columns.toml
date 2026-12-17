@@ -1,8 +1,10 @@
 # Contrato de colunas do dataset tse/prestacao-contas.
 # Lido por tse_fetcher.lake.contrato(); descreve os CSV do repositório de dados eleitorais do TSE
 # (Latin-1, ponto e vírgula, campos entre aspas, datas DD/MM/AAAA, vírgula decimal) e o Parquet tipado que o conversor grava.
-# Marcadores de ausência da fonte: #NULO, #NULO# e -1 viram nulo em nomes, siglas, identificadores e números;
-# nas colunas de código de domínio fechado e na descrição que as acompanha, -1, -3, -4, #NULO e #NE ficam literais (legenda da fonte).
+# Marcadores da fonte (LEIAME do TSE): #NULO (e -1, nos campos numéricos) é informação em branco e vira nulo nos nomes,
+# siglas, identificadores e números. Ficam literais: #NE (e -3), informação não registrada naquele ano; -4 e
+# NÃO DIVULGÁVEL, dado pessoal não divulgável; e, nas colunas de código de domínio fechado e na descrição que
+# as acompanha, também -1 e #NULO (legenda do código).
 # O dataset reúne quatro tabelas de colunas diferentes (partição `tabela`): receitas, doador-originario,
 # despesas-contratadas e despesas-pagas. O contrato é a união das colunas; a coluna que a tabela do
 # arquivo não tem fica nula (listada em quantilica.missing_columns no rodapé do Parquet).
@@ -96,7 +98,7 @@ descricao = "Sequencial do prestador de contas (10 dígitos), gerado pelos siste
 nome = "sigla_uf"
 nome_na_fonte = ["SG_UF"]
 tipo = "string"
-descricao = "Sigla da UF de abrangência do prestador de contas (duas letras; BR para registros de âmbito nacional)."
+descricao = "Sigla da UF de abrangência do prestador de contas (duas letras; BR para âmbito nacional, ZZ para exterior)."
 
 [[coluna]]
 nome = "sigla_unidade_eleitoral"
@@ -152,15 +154,13 @@ descricao = "Nome completo da pessoa candidata. Só nas tabelas receitas e despe
 nome = "cpf_candidato"
 nome_na_fonte = ["NR_CPF_CANDIDATO"]
 tipo = "string"
-sentinelas = ["-4"]
-descricao = "CPF da pessoa candidata, 11 dígitos sem máscara, zeros à esquerda preservados. O marcador -4 (não divulgável; é o valor de todas as linhas de alguns arquivos) vira nulo. Só nas tabelas receitas e despesas-contratadas."
+descricao = "CPF da pessoa candidata, 11 dígitos sem máscara, zeros à esquerda preservados. O valor -4 significa dado pessoal não divulgável (LEIAME do TSE; é o valor de todas as linhas de alguns arquivos) e fica literal, distinto de vazio. Só nas tabelas receitas e despesas-contratadas."
 
 [[coluna]]
 nome = "cpf_vice_candidato"
 nome_na_fonte = ["NR_CPF_VICE_CANDIDATO"]
 tipo = "string"
-sentinelas = ["-4"]
-descricao = "CPF da pessoa candidata a vice ou suplente, 11 dígitos sem máscara. O marcador -4 (não divulgável) vira nulo. Só nas tabelas receitas e despesas-contratadas."
+descricao = "CPF da pessoa candidata a vice ou suplente, 11 dígitos sem máscara. O valor -4 significa dado pessoal não divulgável (LEIAME do TSE) e fica literal, distinto de vazio. Só nas tabelas receitas e despesas-contratadas."
 
 [[coluna]]
 nome = "numero_partido"
@@ -185,124 +185,124 @@ descricao = "Nome do partido, como a fonte publica (a caixa varia entre arquivos
 nome = "codigo_fonte_receita"
 nome_na_fonte = ["CD_FONTE_RECEITA"]
 tipo = "string"
-descricao = "Código da fonte de recursos da receita (0 fundo partidário, 1 outros recursos, 2 fundo especial de financiamento de campanha; -1 sem informação, literal). Só nas tabelas receitas."
+descricao = "Código da fonte de recursos da receita (0 fundo partidário, 1 outros recursos, 2 fundo especial de financiamento de campanha; -1 sem informação, literal). Só na tabela receitas."
 
 [[coluna]]
 nome = "descricao_fonte_receita"
 nome_na_fonte = ["DS_FONTE_RECEITA"]
 tipo = "string"
-descricao = "Fonte de recursos da receita (FUNDO PARTIDARIO, OUTROS RECURSOS, FUNDO ESPECIAL; #NULO sem informação, literal). Só nas tabelas receitas."
+descricao = "Fonte de recursos da receita (FUNDO PARTIDARIO, OUTROS RECURSOS, FUNDO ESPECIAL; #NULO sem informação, literal). Só na tabela receitas."
 
 [[coluna]]
 nome = "codigo_origem_receita"
 nome_na_fonte = ["CD_ORIGEM_RECEITA"]
 tipo = "string"
-descricao = "Código da origem da receita, que é o código da conta DRD (Descrição de Receitas e Despesas) informado pelo prestador; -1 sem informação (literal). Só nas tabelas receitas."
+descricao = "Código da origem da receita, que é o código da conta DRD (Descrição de Receitas e Despesas) informado pelo prestador; -1 é o #NULO numérico da fonte (em branco), mantido literal por fazer par com a descrição. Só na tabela receitas."
 
 [[coluna]]
 nome = "descricao_origem_receita"
 nome_na_fonte = ["DS_ORIGEM_RECEITA"]
 tipo = "string"
-descricao = "Origem da receita conforme o código DRD (por exemplo, Recursos de pessoas físicas, Recursos de partido político); #NULO sem informação (literal). Só nas tabelas receitas."
+descricao = "Origem da receita conforme o código DRD (por exemplo, Recursos de pessoas físicas, Recursos de partido político); #NULO é o campo em branco da fonte, mantido literal por fazer par com o código. Só na tabela receitas."
 
 [[coluna]]
 nome = "codigo_natureza_receita"
 nome_na_fonte = ["CD_NATUREZA_RECEITA"]
 tipo = "string"
-descricao = "Código da natureza do recurso da receita: 1 (financeiro) ou 0 (estimável). Só nas tabelas receitas."
+descricao = "Código da natureza do recurso da receita: 1 (financeiro) ou 0 (estimável). Só na tabela receitas."
 
 [[coluna]]
 nome = "descricao_natureza_receita"
 nome_na_fonte = ["DS_NATUREZA_RECEITA"]
 tipo = "string"
-descricao = "Natureza do recurso da receita: FINANCEIRO ou ESTIMÁVEL. Só nas tabelas receitas."
+descricao = "Natureza do recurso da receita: FINANCEIRO ou ESTIMÁVEL. Só na tabela receitas."
 
 [[coluna]]
 nome = "codigo_especie_receita"
 nome_na_fonte = ["CD_ESPECIE_RECEITA"]
 tipo = "string"
-descricao = "Código da espécie do recurso da receita (por exemplo, 1 transferência eletrônica, 19 PIX, 2 estimado quando a natureza é estimável); -1 sem informação (literal). Só nas tabelas receitas."
+descricao = "Código da espécie do recurso da receita (por exemplo, 1 transferência eletrônica, 19 PIX, 2 estimado quando a natureza é estimável); -1 é o #NULO numérico da fonte (em branco), mantido literal por fazer par com a descrição. Só na tabela receitas."
 
 [[coluna]]
 nome = "descricao_especie_receita"
 nome_na_fonte = ["DS_ESPECIE_RECEITA"]
 tipo = "string"
-descricao = "Espécie do recurso da receita (PIX, Transferência eletrônica, Depósito em espécie, Cheque, Estimado...); #NULO sem informação (literal). Só nas tabelas receitas."
+descricao = "Espécie do recurso da receita (PIX, Transferência eletrônica, Depósito em espécie, Cheque, Estimado...); #NULO é o campo em branco da fonte, mantido literal por fazer par com o código. Só na tabela receitas."
 
 [[coluna]]
 nome = "codigo_cnae_doador"
 nome_na_fonte = ["CD_CNAE_DOADOR"]
 tipo = "string"
 sentinelas = ["-1"]
-descricao = "Código CNAE do doador da receita, só para doador pessoa jurídica (5 dígitos). O marcador -1 vira nulo. Só nas tabelas receitas."
+descricao = "Código CNAE do doador da receita, só para doador pessoa jurídica (5 dígitos). O marcador -1 vira nulo. Só na tabela receitas."
 
 [[coluna]]
 nome = "descricao_cnae_doador"
 nome_na_fonte = ["DS_CNAE_DOADOR"]
 tipo = "string"
 sentinelas = ["#NULO"]
-descricao = "Nome da atividade econômica do CNAE do doador. O marcador #NULO vira nulo. Só nas tabelas receitas."
+descricao = "Nome da atividade econômica do CNAE do doador. O marcador #NULO vira nulo. Só na tabela receitas."
 
 [[coluna]]
 nome = "cpf_cnpj_doador"
 nome_na_fonte = ["NR_CPF_CNPJ_DOADOR"]
 tipo = "string"
 sentinelas = ["-1"]
-descricao = "CPF (11 dígitos) ou CNPJ (14 dígitos) do doador da receita, sem máscara. O marcador -1 vira nulo. Só nas tabelas receitas."
+descricao = "CPF (11 dígitos) ou CNPJ (14 dígitos) do doador da receita, sem máscara. O marcador -1 vira nulo. Só na tabela receitas."
 
 [[coluna]]
 nome = "nome_doador"
 nome_na_fonte = ["NM_DOADOR"]
 tipo = "string"
 sentinelas = ["#NULO"]
-descricao = "Nome do doador declarado à Justiça Eleitoral. O marcador #NULO vira nulo. Só nas tabelas receitas."
+descricao = "Nome do doador declarado à Justiça Eleitoral. O marcador #NULO vira nulo. Só na tabela receitas."
 
 [[coluna]]
 nome = "nome_doador_rfb"
 nome_na_fonte = ["NM_DOADOR_RFB"]
 tipo = "string"
 sentinelas = ["#NULO"]
-descricao = "Nome do doador cadastrado na Receita Federal. O marcador #NULO vira nulo. Só nas tabelas receitas."
+descricao = "Nome do doador cadastrado na Receita Federal. O marcador #NULO vira nulo. Só na tabela receitas."
 
 [[coluna]]
 nome = "codigo_esfera_partidaria_doador"
 nome_na_fonte = ["CD_ESFERA_PARTIDARIA_DOADOR"]
 tipo = "string"
-descricao = "Código da esfera partidária do doador quando é órgão partidário (M municipal, F federal/estadual/distrital, N nacional, Z zonal); -1 sem informação (literal). Só nas tabelas receitas."
+descricao = "Código da esfera partidária do doador quando é órgão partidário (M municipal, F federal/estadual/distrital, N nacional, Z zonal); -1 é o #NULO numérico da fonte (em branco), mantido literal por fazer par com a descrição. Só na tabela receitas."
 
 [[coluna]]
 nome = "descricao_esfera_partidaria_doador"
 nome_na_fonte = ["DS_ESFERA_PARTIDARIA_DOADOR"]
 tipo = "string"
-descricao = "Esfera partidária do doador (Municipal, Federal (Estadual/Distrital), Nacional, Zonal); #NULO sem informação (literal). Só nas tabelas receitas."
+descricao = "Esfera partidária do doador (Municipal, Federal (Estadual/Distrital), Nacional, Zonal); #NULO é o campo em branco da fonte, mantido literal por fazer par com o código. Só na tabela receitas."
 
 [[coluna]]
 nome = "sigla_uf_doador"
 nome_na_fonte = ["SG_UF_DOADOR"]
 tipo = "string"
 sentinelas = ["#NULO#"]
-descricao = "Sigla da UF do doador (candidatura ou órgão partidário), de acordo com a esfera partidária. O marcador #NULO# vira nulo. Só nas tabelas receitas."
+descricao = "Sigla da UF do doador (candidatura ou órgão partidário), de acordo com a esfera partidária. O marcador #NULO# vira nulo. Só na tabela receitas."
 
 [[coluna]]
 nome = "codigo_municipio_tse_doador"
 nome_na_fonte = ["CD_MUNICIPIO_DOADOR"]
 tipo = "string"
 sentinelas = ["-1"]
-descricao = "Código TSE do município do doador de esfera municipal (não é o código do IBGE). O marcador -1 vira nulo. Só nas tabelas receitas."
+descricao = "Código TSE do município do doador de esfera municipal (não é o código do IBGE). O marcador -1 vira nulo. Só na tabela receitas."
 
 [[coluna]]
 nome = "nome_municipio_doador"
 nome_na_fonte = ["NM_MUNICIPIO_DOADOR"]
 tipo = "string"
 sentinelas = ["#NULO"]
-descricao = "Nome do município do doador de esfera municipal. O marcador #NULO vira nulo. Só nas tabelas receitas."
+descricao = "Nome do município do doador de esfera municipal. O marcador #NULO vira nulo. Só na tabela receitas."
 
 [[coluna]]
 nome = "sequencial_candidato_doador"
 nome_na_fonte = ["SQ_CANDIDATO_DOADOR"]
 tipo = "string"
 sentinelas = ["-1"]
-descricao = "Sequencial da candidatura doadora, quando o doador é candidato. O marcador -1 vira nulo. Só nas tabelas receitas."
+descricao = "Sequencial da candidatura doadora, quando o doador é candidato. O marcador -1 vira nulo. Só na tabela receitas."
 
 [[coluna]]
 nome = "numero_candidato_doador"
@@ -310,19 +310,19 @@ nome_na_fonte = ["NR_CANDIDATO_DOADOR"]
 tipo = "int32"
 separador_decimal = ","
 sentinelas = ["-1"]
-descricao = "Número de urna da candidatura doadora. O marcador -1 vira nulo. Só nas tabelas receitas."
+descricao = "Número de urna da candidatura doadora. O marcador -1 vira nulo. Só na tabela receitas."
 
 [[coluna]]
 nome = "codigo_cargo_candidato_doador"
 nome_na_fonte = ["CD_CARGO_CANDIDATO_DOADOR"]
 tipo = "string"
-descricao = "Código do cargo da candidatura doadora; -1 quando o doador não é candidato (literal). Só nas tabelas receitas."
+descricao = "Código do cargo da candidatura doadora; -1 (#NULO numérico, em branco: o doador não é candidato) fica literal por fazer par com a descrição. Só na tabela receitas."
 
 [[coluna]]
 nome = "descricao_cargo_candidato_doador"
 nome_na_fonte = ["DS_CARGO_CANDIDATO_DOADOR"]
 tipo = "string"
-descricao = "Cargo da candidatura doadora; #NULO quando o doador não é candidato (literal). Só nas tabelas receitas."
+descricao = "Cargo da candidatura doadora; #NULO (em branco: o doador não é candidato) fica literal por fazer par com o código. Só na tabela receitas."
 
 [[coluna]]
 nome = "numero_partido_doador"
@@ -330,35 +330,35 @@ nome_na_fonte = ["NR_PARTIDO_DOADOR"]
 tipo = "int32"
 separador_decimal = ","
 sentinelas = ["-1"]
-descricao = "Número eleitoral do partido do doador (candidatura ou órgão partidário). O marcador -1 vira nulo. Só nas tabelas receitas."
+descricao = "Número eleitoral do partido do doador (candidatura ou órgão partidário). O marcador -1 vira nulo. Só na tabela receitas."
 
 [[coluna]]
 nome = "sigla_partido_doador"
 nome_na_fonte = ["SG_PARTIDO_DOADOR"]
 tipo = "string"
 sentinelas = ["#NULO"]
-descricao = "Sigla do partido do doador. O marcador #NULO vira nulo. Só nas tabelas receitas."
+descricao = "Sigla do partido do doador. O marcador #NULO vira nulo. Só na tabela receitas."
 
 [[coluna]]
 nome = "nome_partido_doador"
 nome_na_fonte = ["NM_PARTIDO_DOADOR"]
 tipo = "string"
 sentinelas = ["#NULO"]
-descricao = "Nome do partido do doador. O marcador #NULO vira nulo. Só nas tabelas receitas."
+descricao = "Nome do partido do doador. O marcador #NULO vira nulo. Só na tabela receitas."
 
 [[coluna]]
 nome = "numero_recibo_doacao"
 nome_na_fonte = ["NR_RECIBO_DOACAO"]
 tipo = "string"
 sentinelas = ["#NULO#"]
-descricao = "Número do recibo da doação (alfanumérico, até 21 caracteres). O marcador #NULO# vira nulo. Só nas tabelas receitas."
+descricao = "Número do recibo da doação (alfanumérico, até 21 caracteres). O marcador #NULO# vira nulo. Só na tabela receitas."
 
 [[coluna]]
 nome = "numero_documento_doacao"
 nome_na_fonte = ["NR_DOCUMENTO_DOACAO"]
 tipo = "string"
 sentinelas = ["#NULO#"]
-descricao = "Número do documento da doação, por exemplo o do cheque ou o da transferência (texto livre). O marcador #NULO# vira nulo. Só nas tabelas receitas."
+descricao = "Número do documento da doação, por exemplo o do cheque ou o da transferência (texto livre). O marcador #NULO# vira nulo. Só na tabela receitas."
 
 [[coluna]]
 nome = "sequencial_receita"
@@ -394,148 +394,148 @@ nome = "descricao_natureza_recurso_estimavel"
 nome_na_fonte = ["DS_NATUREZA_RECURSO_ESTIMAVEL"]
 tipo = "string"
 sentinelas = ["#NULO"]
-descricao = "Natureza do recurso estimável da receita (por exemplo, Publicidade por materiais impressos, Serviços contábeis). O marcador #NULO (receita financeira) vira nulo. Só nas tabelas receitas."
+descricao = "Natureza do recurso estimável da receita (por exemplo, Publicidade por materiais impressos, Serviços contábeis). O marcador #NULO (receita financeira) vira nulo. Só na tabela receitas."
 
 [[coluna]]
 nome = "descricao_genero"
 nome_na_fonte = ["DS_GENERO"]
 tipo = "string"
-descricao = "Gênero autodeclarado da pessoa candidata prestadora de contas (Masculino ou Feminino). Só nas tabelas receitas."
+descricao = "Gênero autodeclarado da pessoa candidata prestadora de contas (Masculino ou Feminino). Só na tabela receitas."
 
 [[coluna]]
 nome = "descricao_cor_raca"
 nome_na_fonte = ["DS_COR_RACA"]
 tipo = "string"
-descricao = "Cor/raça autodeclarada da pessoa candidata prestadora de contas (Branca, Parda, Preta, Amarela, Indígena, Sem Informação). Só nas tabelas receitas."
+descricao = "Cor/raça autodeclarada da pessoa candidata prestadora de contas (Branca, Parda, Preta, Amarela, Indígena, Sem Informação). Só na tabela receitas."
 
 [[coluna]]
 nome = "cpf_cnpj_doador_originario"
 nome_na_fonte = ["NR_CPF_CNPJ_DOADOR_ORIGINARIO"]
 tipo = "string"
 sentinelas = ["-1"]
-descricao = "CPF ou CNPJ do doador originário (quem de fato deu o recurso, quando a doação passa por candidatos, partidos ou financiamento coletivo), sem máscara. O marcador -1 vira nulo. Só nas tabelas doador-originario."
+descricao = "CPF ou CNPJ do doador originário (quem de fato deu o recurso, quando a doação passa por candidatos, partidos ou financiamento coletivo), sem máscara. O marcador -1 vira nulo. Só na tabela doador-originario."
 
 [[coluna]]
 nome = "nome_doador_originario"
 nome_na_fonte = ["NM_DOADOR_ORIGINARIO"]
 tipo = "string"
 sentinelas = ["#NULO"]
-descricao = "Nome do doador originário declarado à Justiça Eleitoral. O marcador #NULO vira nulo. Só nas tabelas doador-originario."
+descricao = "Nome do doador originário declarado à Justiça Eleitoral. O marcador #NULO vira nulo. Só na tabela doador-originario."
 
 [[coluna]]
 nome = "nome_doador_originario_rfb"
 nome_na_fonte = ["NM_DOADOR_ORIGINARIO_RFB"]
 tipo = "string"
 sentinelas = ["#NULO"]
-descricao = "Nome do doador originário cadastrado na Receita Federal. O marcador #NULO vira nulo. Só nas tabelas doador-originario."
+descricao = "Nome do doador originário cadastrado na Receita Federal. O marcador #NULO vira nulo. Só na tabela doador-originario."
 
 [[coluna]]
 nome = "tipo_doador_originario"
 nome_na_fonte = ["TP_DOADOR_ORIGINARIO"]
 tipo = "string"
 sentinelas = ["#NULO"]
-descricao = "Tipo do doador originário quanto à natureza jurídica: F (pessoa física) ou J (pessoa jurídica). O marcador #NULO vira nulo. Só nas tabelas doador-originario."
+descricao = "Tipo do doador originário quanto à natureza jurídica: F (pessoa física) ou J (pessoa jurídica). O marcador #NULO vira nulo. Só na tabela doador-originario."
 
 [[coluna]]
 nome = "codigo_cnae_doador_originario"
 nome_na_fonte = ["CD_CNAE_DOADOR_ORIGINARIO"]
 tipo = "string"
 sentinelas = ["-1"]
-descricao = "Código CNAE do doador originário pessoa jurídica. A fonte traz -1 em todas as linhas conferidas, que vira nulo. Só nas tabelas doador-originario."
+descricao = "Código CNAE do doador originário pessoa jurídica. A fonte traz -1 em todas as linhas conferidas, que vira nulo. Só na tabela doador-originario."
 
 [[coluna]]
 nome = "descricao_cnae_doador_originario"
 nome_na_fonte = ["DS_CNAE_DOADOR_ORIGINARIO"]
 tipo = "string"
 sentinelas = ["#NULO"]
-descricao = "Nome da atividade econômica do CNAE do doador originário. A fonte traz #NULO em todas as linhas conferidas, que vira nulo. Só nas tabelas doador-originario."
+descricao = "Nome da atividade econômica do CNAE do doador originário. A fonte traz #NULO em todas as linhas conferidas, que vira nulo. Só na tabela doador-originario."
 
 [[coluna]]
 nome = "codigo_tipo_fornecedor"
 nome_na_fonte = ["CD_TIPO_FORNECEDOR"]
 tipo = "string"
-descricao = "Código do tipo do fornecedor quanto à natureza jurídica (0 pessoa física, 1 pessoa jurídica); -1 sem informação (literal). Só nas tabelas despesas-contratadas."
+descricao = "Código do tipo do fornecedor quanto à natureza jurídica (0 pessoa física, 1 pessoa jurídica); -1 é o #NULO numérico da fonte (em branco), mantido literal por fazer par com a descrição. Só na tabela despesas-contratadas."
 
 [[coluna]]
 nome = "descricao_tipo_fornecedor"
 nome_na_fonte = ["DS_TIPO_FORNECEDOR"]
 tipo = "string"
-descricao = "Tipo do fornecedor (PESSOA FÍSICA, PESSOA JURÍDICA); #NULO sem informação (literal). Só nas tabelas despesas-contratadas."
+descricao = "Tipo do fornecedor (PESSOA FÍSICA, PESSOA JURÍDICA); #NULO é o campo em branco da fonte, mantido literal por fazer par com o código. Só na tabela despesas-contratadas."
 
 [[coluna]]
 nome = "codigo_cnae_fornecedor"
 nome_na_fonte = ["CD_CNAE_FORNECEDOR"]
 tipo = "string"
 sentinelas = ["-1"]
-descricao = "Código CNAE do fornecedor pessoa jurídica (5 dígitos). O marcador -1 vira nulo. Só nas tabelas despesas-contratadas."
+descricao = "Código CNAE do fornecedor pessoa jurídica (5 dígitos). O marcador -1 vira nulo. Só na tabela despesas-contratadas."
 
 [[coluna]]
 nome = "descricao_cnae_fornecedor"
 nome_na_fonte = ["DS_CNAE_FORNECEDOR"]
 tipo = "string"
 sentinelas = ["#NULO"]
-descricao = "Nome da atividade econômica do CNAE do fornecedor. O marcador #NULO vira nulo. Só nas tabelas despesas-contratadas."
+descricao = "Nome da atividade econômica do CNAE do fornecedor. O marcador #NULO vira nulo. Só na tabela despesas-contratadas."
 
 [[coluna]]
 nome = "cpf_cnpj_fornecedor"
 nome_na_fonte = ["NR_CPF_CNPJ_FORNECEDOR"]
 tipo = "string"
 sentinelas = ["-1"]
-descricao = "CPF (11 dígitos) ou CNPJ (14 dígitos) do fornecedor do bem ou serviço da despesa, sem máscara. O marcador -1 vira nulo. Só nas tabelas despesas-contratadas."
+descricao = "CPF (11 dígitos) ou CNPJ (14 dígitos) do fornecedor do bem ou serviço da despesa, sem máscara. O marcador -1 vira nulo. Só na tabela despesas-contratadas."
 
 [[coluna]]
 nome = "nome_fornecedor"
 nome_na_fonte = ["NM_FORNECEDOR"]
 tipo = "string"
 sentinelas = ["#NULO"]
-descricao = "Nome do fornecedor declarado à Justiça Eleitoral. O marcador #NULO vira nulo. Só nas tabelas despesas-contratadas."
+descricao = "Nome do fornecedor declarado à Justiça Eleitoral. O marcador #NULO vira nulo. Só na tabela despesas-contratadas."
 
 [[coluna]]
 nome = "nome_fornecedor_rfb"
 nome_na_fonte = ["NM_FORNECEDOR_RFB"]
 tipo = "string"
 sentinelas = ["#NULO"]
-descricao = "Nome do fornecedor cadastrado na Receita Federal. O marcador #NULO vira nulo. Só nas tabelas despesas-contratadas."
+descricao = "Nome do fornecedor cadastrado na Receita Federal. O marcador #NULO vira nulo. Só na tabela despesas-contratadas."
 
 [[coluna]]
 nome = "codigo_esfera_partidaria_fornecedor"
 nome_na_fonte = ["CD_ESFERA_PART_FORNECEDOR"]
 tipo = "string"
-descricao = "Código da esfera partidária do fornecedor quando é órgão partidário; -1 sem informação (literal). Só nas tabelas despesas-contratadas."
+descricao = "Código da esfera partidária do fornecedor quando é órgão partidário; -1 é o #NULO numérico da fonte (em branco), mantido literal por fazer par com a descrição. Só na tabela despesas-contratadas."
 
 [[coluna]]
 nome = "descricao_esfera_partidaria_fornecedor"
 nome_na_fonte = ["DS_ESFERA_PART_FORNECEDOR"]
 tipo = "string"
-descricao = "Esfera partidária do fornecedor quando é órgão partidário; #NULO sem informação (literal). Só nas tabelas despesas-contratadas."
+descricao = "Esfera partidária do fornecedor quando é órgão partidário; #NULO é o campo em branco da fonte, mantido literal por fazer par com o código. Só na tabela despesas-contratadas."
 
 [[coluna]]
 nome = "sigla_uf_fornecedor"
 nome_na_fonte = ["SG_UF_FORNECEDOR"]
 tipo = "string"
 sentinelas = ["#NULO#"]
-descricao = "Sigla da UF do fornecedor candidato ou órgão partidário. O marcador #NULO# vira nulo. Só nas tabelas despesas-contratadas."
+descricao = "Sigla da UF do fornecedor candidato ou órgão partidário. O marcador #NULO# vira nulo. Só na tabela despesas-contratadas."
 
 [[coluna]]
 nome = "codigo_municipio_tse_fornecedor"
 nome_na_fonte = ["CD_MUNICIPIO_FORNECEDOR"]
 tipo = "string"
 sentinelas = ["-1"]
-descricao = "Código TSE do município do fornecedor de esfera municipal (não é o código do IBGE). O marcador -1 vira nulo. Só nas tabelas despesas-contratadas."
+descricao = "Código TSE do município do fornecedor de esfera municipal (não é o código do IBGE). O marcador -1 vira nulo. Só na tabela despesas-contratadas."
 
 [[coluna]]
 nome = "nome_municipio_fornecedor"
 nome_na_fonte = ["NM_MUNICIPIO_FORNECEDOR"]
 tipo = "string"
 sentinelas = ["#NULO"]
-descricao = "Nome do município do fornecedor de esfera municipal. O marcador #NULO vira nulo. Só nas tabelas despesas-contratadas."
+descricao = "Nome do município do fornecedor de esfera municipal. O marcador #NULO vira nulo. Só na tabela despesas-contratadas."
 
 [[coluna]]
 nome = "sequencial_candidato_fornecedor"
 nome_na_fonte = ["SQ_CANDIDATO_FORNECEDOR"]
 tipo = "string"
 sentinelas = ["-1"]
-descricao = "Sequencial da candidatura fornecedora, quando o fornecedor é candidato. O marcador -1 vira nulo. Só nas tabelas despesas-contratadas."
+descricao = "Sequencial da candidatura fornecedora, quando o fornecedor é candidato. O marcador -1 vira nulo. Só na tabela despesas-contratadas."
 
 [[coluna]]
 nome = "numero_candidato_fornecedor"
@@ -543,19 +543,19 @@ nome_na_fonte = ["NR_CANDIDATO_FORNECEDOR"]
 tipo = "int32"
 separador_decimal = ","
 sentinelas = ["-1"]
-descricao = "Número de urna da candidatura fornecedora. O marcador -1 vira nulo. Só nas tabelas despesas-contratadas."
+descricao = "Número de urna da candidatura fornecedora. O marcador -1 vira nulo. Só na tabela despesas-contratadas."
 
 [[coluna]]
 nome = "codigo_cargo_fornecedor"
 nome_na_fonte = ["CD_CARGO_FORNECEDOR"]
 tipo = "string"
-descricao = "Código do cargo da candidatura fornecedora; -1 quando o fornecedor não é candidato (literal). Só nas tabelas despesas-contratadas."
+descricao = "Código do cargo da candidatura fornecedora; -1 (#NULO numérico, em branco: o fornecedor não é candidato) fica literal por fazer par com a descrição. Só na tabela despesas-contratadas."
 
 [[coluna]]
 nome = "descricao_cargo_fornecedor"
 nome_na_fonte = ["DS_CARGO_FORNECEDOR"]
 tipo = "string"
-descricao = "Cargo da candidatura fornecedora; #NULO quando o fornecedor não é candidato (literal). Só nas tabelas despesas-contratadas."
+descricao = "Cargo da candidatura fornecedora; #NULO (em branco: o fornecedor não é candidato) fica literal por fazer par com o código. Só na tabela despesas-contratadas."
 
 [[coluna]]
 nome = "numero_partido_fornecedor"
@@ -563,21 +563,21 @@ nome_na_fonte = ["NR_PARTIDO_FORNECEDOR"]
 tipo = "int32"
 separador_decimal = ","
 sentinelas = ["-1"]
-descricao = "Número eleitoral do partido do fornecedor (candidatura ou órgão partidário). O marcador -1 vira nulo. Só nas tabelas despesas-contratadas."
+descricao = "Número eleitoral do partido do fornecedor (candidatura ou órgão partidário). O marcador -1 vira nulo. Só na tabela despesas-contratadas."
 
 [[coluna]]
 nome = "sigla_partido_fornecedor"
 nome_na_fonte = ["SG_PARTIDO_FORNECEDOR"]
 tipo = "string"
 sentinelas = ["#NULO"]
-descricao = "Sigla do partido do fornecedor. O marcador #NULO vira nulo. Só nas tabelas despesas-contratadas."
+descricao = "Sigla do partido do fornecedor. O marcador #NULO vira nulo. Só na tabela despesas-contratadas."
 
 [[coluna]]
 nome = "nome_partido_fornecedor"
 nome_na_fonte = ["NM_PARTIDO_FORNECEDOR"]
 tipo = "string"
 sentinelas = ["#NULO"]
-descricao = "Nome do partido do fornecedor. O marcador #NULO vira nulo. Só nas tabelas despesas-contratadas."
+descricao = "Nome do partido do fornecedor. O marcador #NULO vira nulo. Só na tabela despesas-contratadas."
 
 [[coluna]]
 nome = "descricao_tipo_documento"
@@ -597,13 +597,13 @@ descricao = "Número do documento que comprova a despesa (alfanumérico, até 50
 nome = "codigo_origem_despesa"
 nome_na_fonte = ["CD_ORIGEM_DESPESA"]
 tipo = "string"
-descricao = "Código da origem da despesa, que é o código da conta DRD informado pelo prestador (por exemplo, 20800000 atividades de militância); -1 sem informação (literal). Só nas tabelas despesas-contratadas e despesas-pagas."
+descricao = "Código da origem da despesa, que é o código da conta DRD informado pelo prestador (por exemplo, 20800000 atividades de militância); -1 é o #NULO numérico da fonte (em branco), mantido literal por fazer par com a descrição. Só nas tabelas despesas-contratadas e despesas-pagas."
 
 [[coluna]]
 nome = "descricao_origem_despesa"
 nome_na_fonte = ["DS_ORIGEM_DESPESA"]
 tipo = "string"
-descricao = "Origem da despesa conforme o código DRD; #NULO sem informação (literal). Só nas tabelas despesas-contratadas e despesas-pagas."
+descricao = "Origem da despesa conforme o código DRD; #NULO é o campo em branco da fonte, mantido literal por fazer par com o código. Só nas tabelas despesas-contratadas e despesas-pagas."
 
 [[coluna]]
 nome = "sequencial_despesa"
@@ -617,7 +617,7 @@ nome = "data_despesa"
 nome_na_fonte = ["DT_DESPESA"]
 tipo = "date"
 formato = "dmy"
-descricao = "Data da despesa contratada. Fica nula nos lançamentos sem despesa. Só nas tabelas despesas-contratadas."
+descricao = "Data da despesa contratada. Fica nula nos lançamentos sem despesa. Só na tabela despesas-contratadas."
 
 [[coluna]]
 nome = "descricao_despesa"
@@ -632,56 +632,56 @@ nome_na_fonte = ["VR_DESPESA_CONTRATADA"]
 tipo = "decimal(18,2)"
 separador_decimal = ","
 unidade = "R$"
-descricao = "Valor da despesa contratada, em reais, com duas casas decimais. Só nas tabelas despesas-contratadas."
+descricao = "Valor da despesa contratada, em reais, com duas casas decimais. Só na tabela despesas-contratadas."
 
 [[coluna]]
 nome = "codigo_fonte_despesa"
 nome_na_fonte = ["CD_FONTE_DESPESA"]
 tipo = "string"
-descricao = "Código da fonte de recursos da despesa paga (0 fundo partidário, 1 outros recursos, 2 fundo especial de financiamento de campanha). Só nas tabelas despesas-pagas."
+descricao = "Código da fonte de recursos da despesa paga (0 fundo partidário, 1 outros recursos, 2 fundo especial de financiamento de campanha). Só na tabela despesas-pagas."
 
 [[coluna]]
 nome = "descricao_fonte_despesa"
 nome_na_fonte = ["DS_FONTE_DESPESA"]
 tipo = "string"
-descricao = "Fonte de recursos da despesa paga (Fundo Partidário, Outros Recursos, Fundo Especial de Financiamento de Campanha). Só nas tabelas despesas-pagas."
+descricao = "Fonte de recursos da despesa paga (Fundo Partidário, Outros Recursos, Fundo Especial de Financiamento de Campanha). Só na tabela despesas-pagas."
 
 [[coluna]]
 nome = "codigo_natureza_despesa"
 nome_na_fonte = ["CD_NATUREZA_DESPESA"]
 tipo = "string"
-descricao = "Código da natureza do recurso da despesa paga (1 financeiro). Só nas tabelas despesas-pagas."
+descricao = "Código da natureza do recurso da despesa paga (1 financeiro). Só na tabela despesas-pagas."
 
 [[coluna]]
 nome = "descricao_natureza_despesa"
 nome_na_fonte = ["DS_NATUREZA_DESPESA"]
 tipo = "string"
-descricao = "Natureza do recurso da despesa paga (Financeiro). Só nas tabelas despesas-pagas."
+descricao = "Natureza do recurso da despesa paga (Financeiro). Só na tabela despesas-pagas."
 
 [[coluna]]
 nome = "codigo_especie_recurso"
 nome_na_fonte = ["CD_ESPECIE_RECURSO"]
 tipo = "string"
-descricao = "Código da espécie do recurso usado no pagamento (por exemplo, 19 PIX, 0 cheque, 1 transferência eletrônica, 8 débito em conta). Só nas tabelas despesas-pagas."
+descricao = "Código da espécie do recurso usado no pagamento (por exemplo, 19 PIX, 0 cheque, 1 transferência eletrônica, 8 débito em conta). Só na tabela despesas-pagas."
 
 [[coluna]]
 nome = "descricao_especie_recurso"
 nome_na_fonte = ["DS_ESPECIE_RECURSO"]
 tipo = "string"
-descricao = "Espécie do recurso usado no pagamento (PIX, Cheque, Transferência eletrônica, Débito em conta, Boleto de cobrança, Em espécie...). Só nas tabelas despesas-pagas."
+descricao = "Espécie do recurso usado no pagamento (PIX, Cheque, Transferência eletrônica, Débito em conta, Boleto de cobrança, Em espécie...). Só na tabela despesas-pagas."
 
 [[coluna]]
 nome = "sequencial_parcelamento_despesa"
 nome_na_fonte = ["SQ_PARCELAMENTO_DESPESA"]
 tipo = "string"
-descricao = "Sequencial do pagamento (parcela) da despesa, gerado pelos sistemas eleitorais. Só nas tabelas despesas-pagas."
+descricao = "Sequencial do pagamento (parcela) da despesa, gerado pelos sistemas eleitorais. Só na tabela despesas-pagas."
 
 [[coluna]]
 nome = "data_pagamento_despesa"
 nome_na_fonte = ["DT_PAGTO_DESPESA"]
 tipo = "date"
 formato = "dmy"
-descricao = "Data de pagamento da despesa. Só nas tabelas despesas-pagas."
+descricao = "Data de pagamento da despesa. Só na tabela despesas-pagas."
 
 [[coluna]]
 nome = "valor_pagamento_despesa"
@@ -689,4 +689,4 @@ nome_na_fonte = ["VR_PAGTO_DESPESA"]
 tipo = "decimal(18,2)"
 separador_decimal = ","
 unidade = "R$"
-descricao = "Valor pago da despesa, em reais, com duas casas decimais. Só nas tabelas despesas-pagas."
+descricao = "Valor pago da despesa, em reais, com duas casas decimais. Só na tabela despesas-pagas."

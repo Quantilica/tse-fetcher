@@ -1,8 +1,10 @@
 # Contrato de colunas do dataset tse/candidatos.
 # Lido por tse_fetcher.lake.contrato(); descreve os CSV do repositório de dados eleitorais do TSE
 # (Latin-1, ponto e vírgula, campos entre aspas, datas DD/MM/AAAA, vírgula decimal) e o Parquet tipado que o conversor grava.
-# Marcadores de ausência da fonte: #NULO, #NULO# e -1 viram nulo em nomes, siglas, identificadores e números;
-# nas colunas de código de domínio fechado e na descrição que as acompanha, -1, -3, -4, #NULO e #NE ficam literais (legenda da fonte).
+# Marcadores da fonte (LEIAME do TSE): #NULO (e -1, nos campos numéricos) é informação em branco e vira nulo nos nomes,
+# siglas, identificadores e números. Ficam literais: #NE (e -3), informação não registrada naquele ano; -4 e
+# NÃO DIVULGÁVEL, dado pessoal não divulgável; e, nas colunas de código de domínio fechado e na descrição que
+# as acompanha, também -1 e #NULO (legenda do código).
 
 [dataset]
 id = "candidatos"
@@ -79,7 +81,7 @@ descricao = "Abrangência territorial da eleição, por extenso nesta tabela: MU
 nome = "sigla_uf"
 nome_na_fonte = ["SG_UF"]
 tipo = "string"
-descricao = "Sigla da unidade da federação da candidatura ou da eleição (duas letras). Vale também BR (registros de âmbito nacional) e ZZ (exterior)."
+descricao = "Sigla da unidade da federação da candidatura ou da eleição (duas letras). Vale também BR (âmbito nacional), VT (voto em trânsito) e ZZ (exterior), segundo o LEIAME."
 
 [[coluna]]
 nome = "sigla_unidade_eleitoral"
@@ -142,8 +144,7 @@ descricao = "Nome social da pessoa candidata. Os marcadores #NULO e #NULO# (sem 
 nome = "cpf_candidato"
 nome_na_fonte = ["NR_CPF_CANDIDATO"]
 tipo = "string"
-sentinelas = ["-4"]
-descricao = "CPF da pessoa candidata, 11 dígitos sem máscara, zeros à esquerda preservados. O marcador -4 (não divulgável; é o valor de todas as linhas de alguns arquivos) vira nulo."
+descricao = "CPF da pessoa candidata, 11 dígitos sem máscara, zeros à esquerda preservados. O valor -4 significa dado pessoal não divulgável (LEIAME do TSE; é o valor de todas as linhas de alguns arquivos) e fica literal, distinto de vazio."
 
 [[coluna]]
 nome = "cnpj_candidato"
@@ -162,13 +163,13 @@ descricao = "E-mail da pessoa candidata. A fonte publica sempre NÃO DIVULGÁVEL
 nome = "codigo_situacao_candidatura"
 nome_na_fonte = ["CD_SITUACAO_CANDIDATURA"]
 tipo = "string"
-descricao = "Código da situação do registro de candidatura. Só é preenchido até as eleições de 2022; depois vale -3 (não existe). Legenda da fonte: -3 e demais códigos ficam literais."
+descricao = "Código da situação do registro de candidatura. Só é preenchido até as eleições de 2022; depois vale -3 (#NE: informação não registrada naquele ano, segundo o LEIAME). Legenda da fonte: -3 e os demais códigos ficam literais."
 
 [[coluna]]
 nome = "descricao_situacao_candidatura"
 nome_na_fonte = ["DS_SITUACAO_CANDIDATURA"]
 tipo = "string"
-descricao = "Descrição da situação do registro de candidatura (APTO, INAPTO, CADASTRADO). Só é preenchida até 2022; depois vale #NE (não existe), literal."
+descricao = "Descrição da situação do registro de candidatura (APTO, INAPTO, CADASTRADO). Só é preenchida até 2022; depois vale #NE (informação não registrada naquele ano, segundo o LEIAME), literal."
 
 [[coluna]]
 nome = "tipo_agremiacao"
@@ -259,26 +260,25 @@ descricao = "Data de nascimento da pessoa candidata. Fica nula nas candidaturas 
 nome = "numero_titulo_eleitoral_candidato"
 nome_na_fonte = ["NR_TITULO_ELEITORAL_CANDIDATO"]
 tipo = "string"
-sentinelas = ["-4"]
-descricao = "Número do título de eleitor da pessoa candidata (12 dígitos, zeros à esquerda preservados). O marcador -4 (não divulgável) vira nulo."
+descricao = "Número do título de eleitor da pessoa candidata (12 dígitos, zeros à esquerda preservados). O valor -4 significa dado pessoal não divulgável (LEIAME do TSE) e fica literal, distinto de vazio."
 
 [[coluna]]
 nome = "codigo_genero"
 nome_na_fonte = ["CD_GENERO"]
 tipo = "string"
-descricao = "Código do gênero: 2 (masculino) ou 4 (feminino); -4 quando não divulgável (literal)."
+descricao = "Código do gênero: 2 (masculino) ou 4 (feminino); -4 é o valor da fonte para dado pessoal não divulgável, mantido literal."
 
 [[coluna]]
 nome = "descricao_genero"
 nome_na_fonte = ["DS_GENERO"]
 tipo = "string"
-descricao = "Descrição do gênero declarado: MASCULINO, FEMININO ou NÃO DIVULGÁVEL (literal)."
+descricao = "Descrição do gênero declarado: MASCULINO, FEMININO ou NÃO DIVULGÁVEL (dado pessoal não divulgável, literal)."
 
 [[coluna]]
 nome = "codigo_grau_instrucao"
 nome_na_fonte = ["CD_GRAU_INSTRUCAO"]
 tipo = "string"
-descricao = "Código do grau de instrução (1 analfabeto, 2 lê e escreve, 3 a 8 do ensino fundamental incompleto ao superior completo); -4 quando não divulgável (literal)."
+descricao = "Código do grau de instrução (1 analfabeto, 2 lê e escreve, 3 a 8 do ensino fundamental incompleto ao superior completo); -4 é o valor da fonte para dado pessoal não divulgável, mantido literal."
 
 [[coluna]]
 nome = "descricao_grau_instrucao"
@@ -290,7 +290,7 @@ descricao = "Descrição do grau de instrução, como a fonte publica."
 nome = "codigo_estado_civil"
 nome_na_fonte = ["CD_ESTADO_CIVIL"]
 tipo = "string"
-descricao = "Código do estado civil (1 solteiro, 3 casado, 5 viúvo, 7 separado judicialmente, 9 divorciado); -4 quando não divulgável (literal)."
+descricao = "Código do estado civil (1 solteiro, 3 casado, 5 viúvo, 7 separado judicialmente, 9 divorciado); -4 é o valor da fonte para dado pessoal não divulgável, mantido literal."
 
 [[coluna]]
 nome = "descricao_estado_civil"
@@ -302,7 +302,7 @@ descricao = "Descrição do estado civil, como a fonte publica."
 nome = "codigo_cor_raca"
 nome_na_fonte = ["CD_COR_RACA"]
 tipo = "string"
-descricao = "Código da cor/raça autodeclarada (01 branca, 02 preta, 03 parda, 04 amarela, 05 indígena, 06 não informado), com zero à esquerda; -4 quando não divulgável (literal)."
+descricao = "Código da cor/raça autodeclarada (01 branca, 02 preta, 03 parda, 04 amarela, 05 indígena, 06 não informado), com zero à esquerda; -4 é o valor da fonte para dado pessoal não divulgável, mantido literal."
 
 [[coluna]]
 nome = "descricao_cor_raca"
@@ -314,7 +314,7 @@ descricao = "Descrição da cor/raça autodeclarada, como a fonte publica."
 nome = "codigo_ocupacao"
 nome_na_fonte = ["CD_OCUPACAO"]
 tipo = "string"
-descricao = "Código da ocupação declarada (por exemplo, 999 outros); -4 quando não divulgável (literal)."
+descricao = "Código da ocupação declarada (por exemplo, 999 outros); -4 é o valor da fonte para dado pessoal não divulgável, mantido literal."
 
 [[coluna]]
 nome = "descricao_ocupacao"
@@ -326,10 +326,10 @@ descricao = "Descrição da ocupação declarada, como a fonte publica."
 nome = "codigo_situacao_totalizacao_turno"
 nome_na_fonte = ["CD_SIT_TOT_TURNO"]
 tipo = "string"
-descricao = "Código da situação de totalização da candidatura no turno (por exemplo, 1 eleito, 2 eleito por QP, 3 eleito por média, 4 não eleito, 5 suplente, 6 vai para o 2º turno; -1 sem totalização). Legenda da fonte, literal."
+descricao = "Código da situação de totalização da candidatura no turno (por exemplo, 1 eleito, 2 eleito por QP, 3 eleito por média, 4 não eleito, 5 suplente, 6 vai para o 2º turno; -1 é o #NULO numérico da fonte, em branco, mantido literal por fazer par com a descrição)."
 
 [[coluna]]
 nome = "descricao_situacao_totalizacao_turno"
 nome_na_fonte = ["DS_SIT_TOT_TURNO"]
 tipo = "string"
-descricao = "Descrição da situação de totalização da candidatura no turno (ELEITO, ELEITO POR QP, ELEITO POR MÉDIA, NÃO ELEITO, SUPLENTE, 2º TURNO; #NULO sem totalização), literal."
+descricao = "Descrição da situação de totalização da candidatura no turno (ELEITO, ELEITO POR QP, ELEITO POR MÉDIA, NÃO ELEITO, SUPLENTE, 2º TURNO; #NULO é o campo em branco da fonte, mantido literal por fazer par com o código)."

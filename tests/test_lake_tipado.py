@@ -743,8 +743,9 @@ def test_hidden_personal_data_markers(tmp_path: Path) -> None:
 
     assert result.errors == []
     rows = pq.read_table(_parquet_da_tabela(lake, case)).to_pylist()
-    assert rows[0]["cpf_candidato"] is None  # -4 é marcador, não CPF
-    assert rows[0]["numero_titulo_eleitoral_candidato"] is None
+    # -4 é "dado pessoal não divulgável" (LEIAME), distinto de vazio: fica literal.
+    assert rows[0]["cpf_candidato"] == "-4"
+    assert rows[0]["numero_titulo_eleitoral_candidato"] == "-4"
     assert rows[0]["data_nascimento"] is None
     # No texto e na legenda, o marcador de sigilo fica como a fonte publica.
     assert rows[0]["nome_social_candidato"] == "NÃO DIVULGÁVEL"
@@ -797,9 +798,10 @@ def test_receipt_markers_of_the_donor_become_null(tmp_path: Path) -> None:
         "numero_documento_doacao",
         "descricao_receita",
         "descricao_natureza_recurso_estimavel",
-        "cpf_vice_candidato",
     ):
         assert out[coluna] is None, coluna
+    # -4 (dado pessoal não divulgável) fica literal no CPF do vice; o CPF vem como está.
+    assert out["cpf_vice_candidato"] == "-4"
     # Legenda do código de domínio fechado: fica literal.
     assert out["codigo_esfera_partidaria_doador"] == "-1"
     assert out["descricao_esfera_partidaria_doador"] == "#NULO"
@@ -990,7 +992,7 @@ def test_second_run_skips_without_reconverting_and_a_new_contract_reconverts(
     novo = DataContract.from_toml(
         contrato("candidatos")
         .to_toml()
-        .replace('sentinelas = ["-4"]', 'sentinelas = ["-4", "x"]')
+        .replace('sentinelas = ["#NULO"]', 'sentinelas = ["#NULO", "x"]', 1)
     )
     assert novo.sha256() != contrato("candidatos").sha256()
     real = lake_mod.contrato
@@ -1059,3 +1061,67 @@ def test_csv_outside_a_zip_is_typed_too(tmp_path: Path) -> None:
     (parquet,) = _parquets(lake, "bens-candidatos")
     assert str(pq.read_schema(parquet).field("valor_bem").type) == DEC2
     assert check_dataset(lake / SOURCE_ID / "bens-candidatos") == []
+
+
+# --- legendas que a fonte documenta com significado próprio ficam literais ----------
+
+
+@pytest.mark.parametrize(
+    ("case", "linha"),
+    [
+        (
+            CASES[0],
+            {
+                "NR_CPF_CANDIDATO": "-4",  # dado pessoal não divulgável
+                "NR_TITULO_ELEITORAL_CANDIDATO": "-4",
+                "CD_SITUACAO_CANDIDATURA": "-3",  # #NE: não registrada naquele ano
+                "DS_SITUACAO_CANDIDATURA": "#NE",
+                "CD_GENERO": "-4",
+                "DS_GENERO": "NÃO DIVULGÁVEL",
+                "NM_SOCIAL_CANDIDATO": "NÃO DIVULGÁVEL",
+            },
+        ),
+        (
+            CASES[3],
+            {"NR_CPF_CANDIDATO": "-4", "NR_CPF_VICE_CANDIDATO": "-4"},
+        ),
+    ],
+    ids=["candidatos", "prestacao-receitas"],
+)
+def test_markers_with_their_own_meaning_stay_literal(
+    tmp_path: Path, case: Case, linha: dict[str, str]
+) -> None:
+    result, lake = _convert(tmp_path, case, rows=[linha, {}])
+
+    assert result.errors == []
+    rows = pq.read_table(_parquet_da_tabela(lake, case)).to_pylist()
+    for nome_fonte, valor in linha.items():
+        coluna = next(
+            f.name
+            for f in contrato(case.dataset_id).fields
+            if chave_de_casamento(nome_fonte)
+            in {chave_de_casamento(n) for n in f.nome_na_fonte}
+        )
+        assert rows[0][coluna] == valor, coluna
+    # O vazio de verdade continua nulo: o marcador é outra coisa.
+    assert rows[1]["cpf_candidato"] == "00123456789"
+
+
+def test_blank_markers_become_null_but_not_the_non_disclosable_ones(
+    tmp_path: Path,
+) -> None:
+    case = CASES[0]
+    linha = {
+        "NM_SOCIAL_CANDIDATO": "#NULO",  # em branco (LEIAME)
+        "NR_CNPJ_CANDIDATO": "#NULO",
+        "NR_FEDERACAO": "-1",  # #NULO nos campos numéricos
+        "NR_CPF_CANDIDATO": "",  # vazio
+    }
+
+    _, lake = _convert(tmp_path, case, rows=[linha, {}])
+
+    row = pq.read_table(_parquet_da_tabela(lake, case)).to_pylist()[0]
+    assert row["nome_social_candidato"] is None
+    assert row["cnpj_candidato"] is None
+    assert row["numero_federacao"] is None
+    assert row["cpf_candidato"] is None
