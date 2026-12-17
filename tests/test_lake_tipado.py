@@ -900,7 +900,7 @@ def test_extra_column_fails_with_its_name(tmp_path: Path) -> None:
 
     assert result.converted == 0
     assert len(result.errors) == 1
-    assert "nr_nova_coluna" in result.errors[0]
+    assert "NR_NOVA_COLUNA" in result.errors[0]
     assert not _parquets(lake, case.dataset_id)
 
 
