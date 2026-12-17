@@ -137,7 +137,7 @@ nome = "numero_candidato"
 nome_na_fonte = ["NR_CANDIDATO"]
 tipo = "int32"
 separador_decimal = ","
-descricao = "Número da candidatura na urna (de dois a cinco dígitos; nos cargos proporcionais e nos de prefeito e governador os dois primeiros dígitos são o número do partido)."
+descricao = "Número da candidatura na urna (de dois a cinco dígitos; os dois primeiros são o número do partido)."
 
 [[coluna]]
 nome = "nome_candidato"

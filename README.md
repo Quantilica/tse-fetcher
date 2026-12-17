@@ -130,6 +130,20 @@ destino.
 do `quantilica-cli`. A opção exige um host com o módulo `quantilica.cli.summary`
 (`quantilica-cli >= 0.27.0`); num host mais antigo o plugin carrega sem ela.
 
+## Lake em Parquet tipado
+
+Os quatro datasets que o conversor declara (`candidatos`, `bens-candidatos`, `votacao-munzona` e `prestacao-contas`) vão para o lake como Parquet **tipado**, com nomes descritivos em português no lugar dos prefixos da fonte (`NR_CPF_CANDIDATO` → `cpf_candidato`; `CD_MUNICIPIO` → `codigo_municipio_tse`; `VR_BEM_CANDIDATO` → `valor_bem`; `QT_VOTOS_NOMINAIS` → `quantidade_votos_nominais`). Datas `DD/MM/AAAA` viram `date`, valores em reais viram `decimal(18,2)`, votos, turno, zona, número de urna e de partido viram `int32` e o indicador `S`/`N` de voto em trânsito vira lógico. Códigos, CPF, CNPJ, título de eleitor e sequenciais continuam texto, sem máscara e com os zeros à esquerda. Os marcadores de ausência da fonte (`#NULO`, `#NULO#`, `-1`, `-4`) viram nulo onde não são legenda de um código.
+
+#### Contrato de colunas
+
+Cada dataset tem um contrato de colunas, um arquivo `contratos/<dataset_id>.columns.toml` empacotado com o fetcher. Ele é a fonte única de nomes e tipos: diz o nome da coluna no lake, o nome (ou nomes, por era) na fonte, o tipo, o formato da data, as sentinelas que viram nulo e a descrição e a unidade que alimentam a documentação. O conversor o lê por `tse_fetcher.lake.contrato(dataset_id)` e o aplica na escrita do Parquet; o rodapé do arquivo registra `quantilica.schema_version`, `quantilica.contract.version` e a contagem de valores que viraram nulo por falha de conversão (`quantilica.cast_nulls`).
+
+- O TSE muda o layout entre eleições (em 2022 entra `NR_CNPJ_CANDIDATO`; em 2020 as colunas de diploma da votação mudam de nome). O contrato declara todas as colunas de todas as eras; a coluna que o arquivo não tem fica nula e é listada em `quantilica.missing_columns`. Uma coluna do CSV que o contrato **não declara faz a conversão do arquivo falhar**, com o nome da coluna na mensagem: declare-a no contrato (e suba `contract_version`) antes de reconverter.
+- A `prestacao-contas` reúne quatro tabelas de colunas diferentes (partição `tabela`); o contrato é a união das 102 colunas, e o Parquet de cada tabela traz todas, com as que não são dela nulas.
+- Um valor que não converte para o tipo derruba o arquivo quando passa de 0,1% das linhas; abaixo disso vira nulo e é contado no rodapé (a fonte tem poucas datas com ano de um a três dígitos).
+- Mudar o contrato (versão ou conteúdo) faz o próximo `convert` reconverter os arquivos, sem `--force`; um lake em texto de versões anteriores é reescrito tipado no primeiro `convert`.
+- Os datasets conhecidos e não declarados (`votacao-secao`, `eleitorado` e outros) não têm contrato e continuam em texto, se seus arquivos aparecerem no diretório de entrada.
+
 ## Proveniência
 
 Todo download garante gravação atômica + um sidecar de manifesto com `sha256`,

@@ -12,12 +12,12 @@ dataset:
   unidade: "um bem declarado por uma candidatura"
   granularidade: {espacial: "unidade eleitoral (município, UF ou nacional), com UF", temporal: "eleição (ano)"}
   formato_bruto: "ZIP por ano com um CSV por UF, mais os consolidados BR e BRASIL; CSV em Latin-1 (ISO-8859-1), separador ponto e vírgula, todos os campos entre aspas duplas (inclusive os numéricos), uma linha de cabeçalho"
-  lake: {estado: convertido, particoes: ["ano", "uf"], chave: ["ano", "sq_candidato", "nr_ordem_bem_candidato"], colunas: 19}
-  unidades_de_medida: {vr_bem_candidato: "R$ (texto com vírgula decimal)"}
+  lake: {estado: convertido, particoes: ["ano", "uf"], chave: ["ano", "sequencial_candidato", "numero_ordem_bem"], colunas: 19}
+  unidades_de_medida: {valor_bem: "R$ (decimal com duas casas)"}
   dados_pessoais:
-    - {coluna: "sq_candidato", categoria: "identificador da pessoa candidata"}
-    - {coluna: "ds_bem_candidato", categoria: "texto livre sobre o patrimônio da pessoa (pode conter endereços, matrículas e nomes)"}
-    - {coluna: "vr_bem_candidato", categoria: "patrimônio declarado"}
+    - {coluna: "sequencial_candidato", categoria: "identificador da pessoa candidata"}
+    - {coluna: "descricao_bem", categoria: "texto livre sobre o patrimônio da pessoa (pode conter endereços, matrículas e nomes)"}
+    - {coluna: "valor_bem", categoria: "patrimônio declarado"}
   eras: []
   revisado_em: 2026-11-10
   versao_fetcher: 0.3.3
@@ -27,7 +27,7 @@ dataset:
 
 ## Resumo
 
-Declaração de bens que acompanha o registro de candidatura (arquivo `bem_candidato`): cada linha é um bem de uma candidatura, ligado ao cadastro de candidatos por `sq_candidato`. Serve para somar o patrimônio declarado por pessoa, cargo ou partido.
+Declaração de bens que acompanha o registro de candidatura (arquivo `bem_candidato`): cada linha é um bem de uma candidatura, ligado ao cadastro de candidatos por `sequencial_candidato`. Serve para somar o patrimônio declarado por pessoa, cargo ou partido.
 
 ## Ficha técnica
 
@@ -46,10 +46,10 @@ Declaração de bens que acompanha o registro de candidatura (arquivo `bem_candi
 | Formato bruto | ZIP por ano com um CSV por UF, mais os consolidados BR e BRASIL; CSV em Latin-1 (ISO-8859-1), separador ponto e vírgula, todos os campos entre aspas duplas (inclusive os numéricos), uma linha de cabeçalho |
 | Estado no lake | convertido |
 | Partições | `ano`, `uf` |
-| Chave | `ano`, `sq_candidato`, `nr_ordem_bem_candidato` |
+| Chave | `ano`, `sequencial_candidato`, `numero_ordem_bem` |
 | Colunas | 19 |
-| Unidades de medida | `vr_bem_candidato`: R$ (texto com vírgula decimal) |
-| Dados pessoais | `sq_candidato` (identificador da pessoa candidata); `ds_bem_candidato` (texto livre sobre o patrimônio da pessoa (pode conter endereços, matrículas e nomes)); `vr_bem_candidato` (patrimônio declarado) |
+| Unidades de medida | `valor_bem`: R$ (decimal com duas casas) |
+| Dados pessoais | `sequencial_candidato` (identificador da pessoa candidata); `descricao_bem` (texto livre sobre o patrimônio da pessoa (pode conter endereços, matrículas e nomes)); `valor_bem` (patrimônio declarado) |
 | Eras | nenhuma |
 | Revisado em | 2026-11-10 |
 | Versão do fetcher | 0.3.3 |
@@ -62,51 +62,51 @@ Declaração de bens que acompanha o registro de candidatura (arquivo `bem_candi
 
 ## Conteúdo
 
-- Unidade de análise: um bem; a chave `ano`, `sq_candidato` e `nr_ordem_bem_candidato` é única nos arquivos por UF conferidos (2.189.264 linhas distintas em 2.189.264).
+- Unidade de análise: um bem; a chave `ano`, `sequencial_candidato` e `numero_ordem_bem` é única nos arquivos por UF conferidos (2.189.264 linhas distintas em 2.189.264).
 - Cobertura conferida (arquivo `BRASIL`, linhas): 2018: 93.527; 2020: 1.015.279; 2022: 92.559; 2024: 911.317; 2026: 77.446.
 - Cabeçalho de 19 colunas igual em todos os anos conferidos; nenhuma quebra de layout.
-- Nulos: nenhum campo nulo nas 4.380.256 linhas conferidas (com a duplicação descrita nos cuidados).
+- Nulos (texto do lake anterior, 2.190.168 linhas, conferido em 2026-12-17): a fonte não deixa campo em branco, e usa os marcadores `#NULO#` (47.977 linhas) e `#NULO` (338) na descrição do bem, que viram nulo no lake tipado, além de `NÃO INFORMADO` (1 linha, mantido). Há 100 descrições só com espaços, mantidas. Nenhuma data ou valor falhou na conversão.
 
 ## Variáveis
 
-Descrições do LEIAME oficial do TSE (bem_candidato); onde o texto não define a variável, a célula diz "não informado pela fonte". Todos os valores chegam ao lake como texto.
+Descrições do LEIAME oficial do TSE (bem_candidato); onde o texto não define a variável, a célula diz "não informado pela fonte". As colunas são tipadas (data, inteiro, decimal, texto); a coluna Tipo é a do lake.
 
 | Coluna no lake | Na fonte | Tipo | Descrição | Unidade / códigos | Período |
 |---|---|---|---|---|---|
-| `dt_geracao` | `DT_GERACAO` | texto | Data da extração dos dados para geração do arquivo. | — | todo |
-| `hh_geracao` | `HH_GERACAO` | texto | Hora da extração dos dados para geração do arquivo com base no horário de Brasília. | — | todo |
-| `ano_eleicao` | `ANO_ELEICAO` | texto | Ano de referência da eleição para geração do arquivo. | — | todo |
-| `cd_tipo_eleicao` | `CD_TIPO_ELEICAO` | texto | Código do tipo de eleição. | . 1: Eleição Suplementar; . 2: Eleição Ordinária; e . 3: Consulta Popular. | todo |
-| `nm_tipo_eleicao` | `NM_TIPO_ELEICAO` | texto | Nome do tipo de eleição. | — | todo |
-| `cd_eleicao` | `CD_ELEICAO` | texto | Código único da eleição no âmbito da Justiça Eleitoral. | — | todo |
-| `ds_eleicao` | `DS_ELEICAO` | texto | Descrição da eleição. | — | todo |
-| `dt_eleicao` | `DT_ELEICAO` | texto | Data da ocorrência da eleição. | — | todo |
-| `sg_uf` | `SG_UF` | texto | Sigla da unidade da federação na qual a candidata ou candidato concorre na eleição. | — | todo |
-| `sg_ue` | `SG_UE` | texto | Sigla da unidade eleitoral na qual a candidata ou candidato concorre na eleição. A unidade eleitoral representa a unidade da federação ou o município em que a candidata ou o candidato concorre na eleição e é relacionada à abrangência territorial desta (...) | — | todo |
-| `nm_ue` | `NM_UE` | texto | Nome da unidade eleitoral da candidata ou candidato. Em caso de abrangência nacional, é igual a "Brasil". Em caso de abrangência estadual, é o nome da UF em que a candidata ou candidato concorre. Em caso de abrangência municipal, é o nome do município em que (...) | — | todo |
-| `sq_candidato` | `SQ_CANDIDATO` | texto | Número sequencial da candidata ou candidato, gerado internamente pelos sistemas eleitorais para cada eleição. | — | todo |
-| `nr_ordem_bem_candidato` | `NR_ORDEM_BEM_CANDIDATO` | texto | Número de ordenação do bem patrimonial material da candidata ou candidato de acordo com a sequência de bens declarados pela(o) mesma(o). | — | todo |
-| `cd_tipo_bem_candidato` | `CD_TIPO_BEM_CANDIDATO` | texto | Código do tipo do bem patrimonial material declarado pela candidata ou candidato. | — | todo |
-| `ds_tipo_bem_candidato` | `DS_TIPO_BEM_CANDIDATO` | texto | Tipo do bem patrimonial material declarado pela candidata ou candidato. | — | todo |
-| `ds_bem_candidato` | `DS_BEM_CANDIDATO` | texto | Descrição detalhada do bem material patrimonial da candidata ou candidato. | — | todo |
-| `vr_bem_candidato` | `VR_BEM_CANDIDATO` | texto | Valor, em reais, do bem declarado. Texto com vírgula decimal e sem separador de milhar, como `20000,00` | R$ | todo |
-| `dt_ult_atual_bem_candidato` | `DT_ULT_ATUAL_BEM_CANDIDATO` | texto | Data da última atualização, no sistema, do bem material patrimonial declarado pela candidata ou candidato. | — | todo |
-| `hh_ult_atual_bem_candidato` | `HH_ULT_ATUAL_BEM_CANDIDATO` | texto | Hora da última atualização, no sistema, do bem material patrimonial declarado pela candidata ou candidato. | — | todo |
+| `data_geracao` | `DT_GERACAO` | data | Data em que o TSE extraiu os dados para gerar o arquivo. Muda a cada regeração do arquivo, mesmo sem mudança nos dados; não é data de referência. | — | 2018 a 2026 |
+| `hora_geracao` | `HH_GERACAO` | texto | Hora da extração (HH:MM:SS, horário de Brasília), que acompanha data_geracao. Fica texto porque o contrato não tem tipo só de hora. | — | 2018 a 2026 |
+| `ano_eleicao` | `ANO_ELEICAO` | inteiro | Ano de referência da eleição (quatro dígitos). | ano | 2018 a 2026 |
+| `codigo_tipo_eleicao` | `CD_TIPO_ELEICAO` | texto | Código do tipo de eleição: 1 (suplementar), 2 (ordinária) ou 3 (consulta popular). | — | 2018 a 2026 |
+| `nome_tipo_eleicao` | `NM_TIPO_ELEICAO` | texto | Nome do tipo de eleição, como a fonte publica (a grafia varia entre arquivos). | — | 2018 a 2026 |
+| `codigo_eleicao` | `CD_ELEICAO` | texto | Código único da eleição no âmbito da Justiça Eleitoral (uma eleição ordinária ou suplementar de um ano). | — | 2018 a 2026 |
+| `descricao_eleicao` | `DS_ELEICAO` | texto | Descrição da eleição, como a fonte publica (por exemplo, Eleições Municipais 2024; a caixa varia entre arquivos). | — | 2018 a 2026 |
+| `data_eleicao` | `DT_ELEICAO` | data | Data em que a eleição ocorreu. | — | 2018 a 2026 |
+| `sigla_uf` | `SG_UF` | texto | Sigla da unidade da federação da candidatura ou da eleição (duas letras). Vale também BR (registros de âmbito nacional) e ZZ (exterior). | — | 2018 a 2026 |
+| `sigla_unidade_eleitoral` | `SG_UE` | texto | Sigla da unidade eleitoral da candidatura: a sigla da UF (eleição estadual), BR (nacional) ou o código TSE do município (eleição municipal, até cinco dígitos). | — | 2018 a 2026 |
+| `nome_unidade_eleitoral` | `NM_UE` | texto | Nome da unidade eleitoral: Brasil (nacional), o nome da UF (estadual) ou o nome do município (municipal). | — | 2018 a 2026 |
+| `sequencial_candidato` | `SQ_CANDIDATO` | texto | Sequencial da candidatura, gerado pelos sistemas eleitorais para cada eleição (11 ou 12 dígitos). Liga candidatos, bens, votação e prestação de contas dentro do mesmo ano; não é o número de urna. | — | 2018 a 2026 |
+| `numero_ordem_bem` | `NR_ORDEM_BEM_CANDIDATO` | inteiro | Posição do bem na sequência de bens declarados pela candidatura (1, 2, 3...). | — | 2018 a 2026 |
+| `codigo_tipo_bem` | `CD_TIPO_BEM_CANDIDATO` | texto | Código do tipo do bem patrimonial declarado (por exemplo, 21 veículo automotor, 12 casa, 13 terreno). | — | 2018 a 2026 |
+| `descricao_tipo_bem` | `DS_TIPO_BEM_CANDIDATO` | texto | Descrição do tipo do bem patrimonial declarado, como a fonte publica. | — | 2018 a 2026 |
+| `descricao_bem` | `DS_BEM_CANDIDATO` | texto | Descrição detalhada do bem, texto livre da candidatura (pode ter quebra de linha). Os marcadores #NULO e #NULO# (sem descrição) viram nulo. | — | 2018 a 2026 |
+| `valor_bem` | `VR_BEM_CANDIDATO` | decimal | Valor do bem declarado, em reais, com duas casas decimais. | R$ | 2018 a 2026 |
+| `data_ultima_atualizacao_bem` | `DT_ULT_ATUAL_BEM_CANDIDATO` | data | Data da última atualização do bem no sistema de candidaturas. | — | 2018 a 2026 |
+| `hora_ultima_atualizacao_bem` | `HH_ULT_ATUAL_BEM_CANDIDATO` | texto | Hora (HH:MM:SS) da última atualização do bem, que acompanha data_ultima_atualizacao_bem. | — | 2018 a 2026 |
 
 ## No lake
 
 - Dataset `tse/bens-candidatos`, particionado por `ano` e `uf`, um Parquet por CSV de origem.
 - `ano` e `uf` vêm do nome do membro; o `BR` vai para `uf=br` e o `BRASIL` só é lido se o ZIP não tiver os arquivos por UF (então vai para `uf=__HIVE_DEFAULT_PARTITION__`).
-- Todas as colunas são texto (inclusive `vr_bem_candidato`, com vírgula decimal). Leitura em Latin-1; os campos de descrição com quebra de linha entre aspas são lidos corretamente: o `bem_candidato_2024_BRASIL.csv` tem 936.515 linhas físicas e 911.317 registros, e o lake tem 911.317.
-- O esquema de referência (`bens-candidatos.schema.json`) tem 19 colunas.
+- O Parquet é tipado (`quantilica.schema_version` 2), guiado por um contrato de colunas (`contratos/bens-candidatos.columns.toml`, empacotado com o fetcher): nomes por extenso (`VR_BEM_CANDIDATO` vira `valor_bem`), datas `DD/MM/AAAA` como `date`, `valor_bem` como `decimal(18,2)` (vírgula decimal da fonte), ordem do bem como `int32`; códigos e o sequencial da candidatura ficam texto. Uma coluna do CSV que o contrato não declara faz a conversão do arquivo falhar, e um valor que não converte vira nulo até 0,1% das linhas (`quantilica.cast_nulls` no rodapé). Leitura em Latin-1; os campos de descrição com quebra de linha entre aspas são lidos corretamente: o `bem_candidato_2024_BRASIL.csv` tem 936.515 linhas físicas e 911.317 registros, e o lake tem 911.317.
+- O esquema de referência (`bens-candidatos.schema.json`) tem 19 colunas e vem do Parquet tipado.
 
 ## Cuidados de uso
 
-- **Dupla contagem (corrigida; lake gerado até a versão 0.3.3 ainda tem).** O ZIP traz um CSV por UF, o `BR` (registros de âmbito nacional, quando existe) e o `BRASIL` (consolidado que repete as UFs e o `BR`). O conversor atual não lê o `BRASIL` quando o ZIP tem os arquivos por UF: lê as UFs (`uf=<sigla>`) e o `BR` (`uf=br`, com `sg_uf` = `BR`); se o ZIP só tiver o `BRASIL`, ele é lido e vai para `uf=__HIVE_DEFAULT_PARTITION__`. Ao descartar o `BRASIL`, o conversor confere o número de linhas dele com a soma das UFs e do `BR`; se divergir, registra um aviso com as três contagens e mantém só as UFs e o `BR`. Assim somar o lake inteiro conta cada linha uma vez. Um lake gerado antes da correção tem os Parquets do `BRASIL` em `uf=__HIVE_DEFAULT_PARTITION__` e as linhas em dobro: apague `tse/bens-candidatos/` e reconverta (veja o `CHANGELOG.md`). Evidência (conferida em 2026-11-10 com o conversor atual): em 2018 o `BRASIL` tem 93.527 linhas, as UFs somam 93.212 e o `BR` 315, e o lake passa a ter 93.527; em 2020 e 2024 o `BRASIL` iguala a soma das UFs.
-- **Valor em texto.** `vr_bem_candidato` é texto com vírgula (`20000,00`); troque a vírgula por ponto antes de converter. Todas as linhas de 2022 seguem o padrão `dígitos,dd`.
-- **Soma por pessoa.** Um bem pode ser declarado em mais de uma eleição pela mesma pessoa; some por `sq_candidato` dentro de um `ano`, nunca entre anos. O `sq_candidato` muda a cada eleição.
-- **Descrição livre.** `ds_bem_candidato` é texto digitado pela pessoa candidata e traz, por exemplo, percentuais de participação ("1/3 do imóvel") e aplicações financeiras; o valor não é padronizado.
-- **Marcadores da fonte ficam como texto, não viram nulo.
+- **Dupla contagem (corrigida; lake gerado até a versão 0.3.3 ainda tem).** O ZIP traz um CSV por UF, o `BR` (registros de âmbito nacional, quando existe) e o `BRASIL` (consolidado que repete as UFs e o `BR`). O conversor atual não lê o `BRASIL` quando o ZIP tem os arquivos por UF: lê as UFs (`uf=<sigla>`) e o `BR` (`uf=br`, com `sigla_uf` = `BR`); se o ZIP só tiver o `BRASIL`, ele é lido e vai para `uf=__HIVE_DEFAULT_PARTITION__`. Ao descartar o `BRASIL`, o conversor confere o número de linhas dele com a soma das UFs e do `BR`; se divergir, registra um aviso com as três contagens e mantém só as UFs e o `BR`. Assim somar o lake inteiro conta cada linha uma vez. Um lake gerado antes da correção tem os Parquets do `BRASIL` em `uf=__HIVE_DEFAULT_PARTITION__` e as linhas em dobro: apague `tse/bens-candidatos/` e reconverta (veja o `CHANGELOG.md`). Evidência (conferida em 2026-11-10 com o conversor atual): em 2018 o `BRASIL` tem 93.527 linhas, as UFs somam 93.212 e o `BR` 315, e o lake passa a ter 93.527; em 2020 e 2024 o `BRASIL` iguala a soma das UFs.
+- **Valor em reais.** `valor_bem` é `decimal(18,2)` e já vem em reais, sem conversão: a fonte publica `dígitos,dd` com vírgula decimal e sem separador de milhar, em todas as linhas conferidas (2.190.168; nenhuma falha de conversão).
+- **Soma por pessoa.** Um bem pode ser declarado em mais de uma eleição pela mesma pessoa; some por `sequencial_candidato` dentro de um `ano`, nunca entre anos. O `sequencial_candidato` muda a cada eleição.
+- **Descrição livre.** `descricao_bem` é texto digitado pela pessoa candidata e traz, por exemplo, percentuais de participação ("1/3 do imóvel") e aplicações financeiras; o valor não é padronizado.
+- **Marcadores da fonte.** `#NULO` e `#NULO#` (descrição em branco) viram nulo em `descricao_bem`; a escrita varia entre arquivos, e a fonte usa as duas.
 
 ## Exemplos
 
@@ -119,10 +119,9 @@ bens = pl.scan_parquet(
     "lake/tse/bens-candidatos/ano=2022/*/*.parquet", hive_partitioning=True
 )
 patrimonio = (
-    bens.filter(pl.col("cd_tipo_eleicao") == "2")
-    .with_columns(valor=pl.col("vr_bem_candidato").str.replace(",", ".").cast(pl.Float64))
-    .group_by("sq_candidato")
-    .agg(pl.col("valor").sum().alias("patrimonio"))
+    bens.filter(pl.col("codigo_tipo_eleicao") == "2")
+    .group_by("sequencial_candidato")
+    .agg(pl.col("valor_bem").sum().alias("patrimonio"))
     .select(pl.col("patrimonio").median())
     .collect()
 )

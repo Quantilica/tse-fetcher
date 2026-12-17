@@ -1,126 +1,164 @@
 {
   "fonte": "tse",
   "dataset": "bens-candidatos",
-  "gerado_em": "2026-11-10T14:03:46+00:00",
+  "gerado_em": "2026-12-17T11:18:26+00:00",
   "particoes": [
     "ano",
     "uf"
   ],
   "colunas": [
     {
-      "nome": "dt_geracao",
+      "nome": "data_geracao",
       "tipos": [
-        "string"
-      ]
+        "date32[day]"
+      ],
+      "periodo_inicio": "2018",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "hh_geracao",
+      "nome": "hora_geracao",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2018",
+      "periodo_fim": "2026"
     },
     {
       "nome": "ano_eleicao",
       "tipos": [
-        "string"
-      ]
+        "int32"
+      ],
+      "periodo_inicio": "2018",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "cd_tipo_eleicao",
+      "nome": "codigo_tipo_eleicao",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2018",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "nm_tipo_eleicao",
+      "nome": "nome_tipo_eleicao",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2018",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "cd_eleicao",
+      "nome": "codigo_eleicao",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2018",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "ds_eleicao",
+      "nome": "descricao_eleicao",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2018",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "dt_eleicao",
+      "nome": "data_eleicao",
       "tipos": [
-        "string"
-      ]
+        "date32[day]"
+      ],
+      "periodo_inicio": "2018",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "sg_uf",
+      "nome": "sigla_uf",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2018",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "sg_ue",
+      "nome": "sigla_unidade_eleitoral",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2018",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "nm_ue",
+      "nome": "nome_unidade_eleitoral",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2018",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "sq_candidato",
+      "nome": "sequencial_candidato",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2018",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "nr_ordem_bem_candidato",
+      "nome": "numero_ordem_bem",
       "tipos": [
-        "string"
-      ]
+        "int32"
+      ],
+      "periodo_inicio": "2018",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "cd_tipo_bem_candidato",
+      "nome": "codigo_tipo_bem",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2018",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "ds_tipo_bem_candidato",
+      "nome": "descricao_tipo_bem",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2018",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "ds_bem_candidato",
+      "nome": "descricao_bem",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2018",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "vr_bem_candidato",
+      "nome": "valor_bem",
       "tipos": [
-        "string"
-      ]
+        "decimal128(18, 2)"
+      ],
+      "periodo_inicio": "2018",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "dt_ult_atual_bem_candidato",
+      "nome": "data_ultima_atualizacao_bem",
       "tipos": [
-        "string"
-      ]
+        "date32[day]"
+      ],
+      "periodo_inicio": "2018",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "hh_ult_atual_bem_candidato",
+      "nome": "hora_ultima_atualizacao_bem",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2018",
+      "periodo_fim": "2026"
     }
   ],
-  "arquivos": 141
+  "arquivos": 8
 }
