@@ -23,7 +23,7 @@ def _bruto(tmp_path: Path) -> Path:
     raw = tmp_path / "raw"
     (raw / "votacao-munzona").mkdir(parents=True)
     (raw / "votacao-munzona" / "votacao_candidato_munzona_2022_RJ.csv").write_text(
-        "ano_eleicao;sg_uf;qt_votos\n2022;RJ;5\n", encoding="latin-1"
+        "ano_eleicao;sg_uf;qt_votos_nominais\n2022;RJ;5\n", encoding="latin-1"
     )
     (raw / "candidatos").mkdir()
     with zipfile.ZipFile(raw / "candidatos" / "consulta_cand_2022@1.zip", "w") as zf:
@@ -239,7 +239,7 @@ def _raw_prestacao(tmp_path: Path, membros: list[str]) -> Path:
         raw / "prestacao-contas" / "prestacao_de_contas_eleitorais_2022@1.zip", "w"
     ) as zf:
         for nome in membros:
-            zf.writestr(nome, "ano_eleicao;sg_uf;valor\n2022;SP;1\n")
+            zf.writestr(nome, "aa_eleicao;sg_uf;sq_prestador_contas\n2022;SP;1\n")
     _sidecars(raw)
     return raw
 
@@ -289,7 +289,9 @@ def test_revisao_do_layout_diferente_reconverte_o_zip(
     r1 = converter.convert(raw, lake, datasets=["candidatos"])
     assert (r1.converted, r1.skipped, r1.errors) == (2, 0, [])
     rev = lake_mod.LAKE_LAYOUT_REVISION
-    assert _tags_do_lake(lake) == {f"tse-fetcher layout-{rev}"}
+    contrato = lake_mod.contrato("candidatos")
+    assert _tags_do_lake(lake) == {lake_mod._zip_converter_tag(contrato)}
+    assert f"layout-{rev} " in lake_mod._zip_converter_tag(contrato)
 
     leituras.clear()
     r2 = converter.convert(raw, lake, datasets=["candidatos"])
@@ -300,7 +302,8 @@ def test_revisao_do_layout_diferente_reconverte_o_zip(
     r3 = converter.convert(raw, lake, datasets=["candidatos"])
     assert (r3.converted, r3.skipped, r3.errors) == (2, 0, [])
     assert leituras
-    assert _tags_do_lake(lake) == {f"tse-fetcher layout-{rev + 1}"}
+    assert _tags_do_lake(lake) == {lake_mod._zip_converter_tag(contrato)}
+    assert f"layout-{rev + 1} " in lake_mod._zip_converter_tag(contrato)
 
     leituras.clear()
     r4 = converter.convert(raw, lake, datasets=["candidatos"])

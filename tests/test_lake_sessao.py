@@ -11,7 +11,7 @@ import pytest
 from tse_fetcher.lake import converter
 
 _CAND = "ano_eleicao;sg_uf;sq_candidato\n2022;{uf};{n}\n"
-_VOTOS = "ano_eleicao;sg_uf;qt_votos\n2022;{uf};5\n"
+_VOTOS = "ano_eleicao;sg_uf;qt_votos_nominais\n2022;{uf};5\n"
 
 
 def _bruto(tmp_path: Path) -> Path:

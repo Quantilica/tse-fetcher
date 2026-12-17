@@ -364,7 +364,7 @@ def _zip_converter_tag(contract: DataContract | None = None) -> str:
     """
     tag = f"tse-fetcher layout-{LAKE_LAYOUT_REVISION}"
     if contract is not None:
-        tag += f" contrato-{contract.sha256()[:12]}"
+        tag += f" contrato-{contract.sha256().split(':')[-1][:12]}"
     return tag
 
 

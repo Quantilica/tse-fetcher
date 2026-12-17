@@ -14,6 +14,7 @@ from tse_fetcher.lake import (
     _ALIASES,
     ALL_DATASETS,
     LakeConverter,
+    contrato,
     resolve_dataset,
     resolve_partitions,
 )
@@ -156,7 +157,9 @@ def test_convert_csv_and_zip(tmp_path: Path, lake_converter: LakeConverter) -> N
     )
     assert vm_parquet.is_file()
     df_vm = pl.read_parquet(vm_parquet)
-    assert df_vm.shape == (2, 5)
+    assert df_vm.shape == (2, 52)  # as colunas do contrato; as que o CSV não tem, nulas
+    assert df_vm["quantidade_votos_nominais"].to_list() == [500, 300]
+    assert df_vm["nome_urna_candidato"].to_list() == ["Candidato A", "Candidato B"]
 
     desc_vm = DatasetDescriptor.load(lake_dir / "tse" / "votacao-munzona")
     assert desc_vm.partition_types == {"ano": "int", "uf": "varchar"}
@@ -269,7 +272,7 @@ def test_quebra_de_linha_dentro_de_aspas(
     (parquet,) = (lake_dir / "tse" / "bens-candidatos").rglob("*.parquet")
     df = pl.read_parquet(parquet)
     assert df.height == 3002
-    descr = df["ds_bem_candidato"].to_list()
+    descr = df["descricao_bem"].to_list()
     assert descr[-2] == "APTO EM ED. MOACYR MAIA,\nAV. APODI, 500"
     assert descr[-1] == 'CASA COM "VARANDA"'
 
@@ -309,7 +312,7 @@ def test_brasil_nao_e_lido_quando_o_zip_tem_as_ufs(
     assert res.skipped == 0  # o BRASIL descartado não conta como "já no lake"
     df = _linhas(lake, "candidatos")
     assert df.height == 4
-    assert sorted(df["sq_candidato"].to_list()) == ["1", "2", "3", "4"]
+    assert sorted(df["sequencial_candidato"].to_list()) == ["1", "2", "3", "4"]
     ds = lake / "tse" / "candidatos" / "ano=2018"
     assert sorted(p.name for p in ds.iterdir()) == ["uf=ac", "uf=br", "uf=sp"]
     assert not list(ds.rglob("*brasil*"))
@@ -354,8 +357,8 @@ def test_prestacao_decide_o_brasil_por_familia_de_arquivos(
     assert not res.errors, res.errors
     assert (res.converted, res.skipped) == (3, 0)
     df = _linhas_uniao(lake, "prestacao-contas")
-    assert df["sq_receita"].drop_nulls().sort().to_list() == ["1", "2"]
-    assert df["sq_despesa"].drop_nulls().sort().to_list() == ["7", "8"]
+    assert df["sequencial_receita"].drop_nulls().sort().to_list() == ["1", "2"]
+    assert df["sequencial_despesa"].drop_nulls().sort().to_list() == ["7", "8"]
 
 
 def _linhas_uniao(lake: Path, dataset: str) -> pl.DataFrame:
@@ -513,23 +516,36 @@ def test_prestacao_separa_as_quatro_tabelas_em_particoes(
         "tabela=doador-originario",
         "tabela=receitas",
     ]
-    # cada tabela tem um Parquet por UF (AC e SP); todos com as mesmas colunas
+    # cada tabela tem um Parquet por UF (AC e SP); com o contrato, todos têm as
+    # mesmas colunas (a união das quatro tabelas) e só as da tabela vêm preenchidas
     arquivos = {p.name: sorted(p.rglob("*.parquet")) for p in base.iterdir()}
     assert {nome: len(lista) for nome, lista in arquivos.items()} == dict.fromkeys(
         arquivos, 2
     )
-    colunas = {}
+    todas = [f.name for f in contrato("prestacao-contas").fields]
+    preenchidas = {}
     for nome, lista in arquivos.items():
-        por_arquivo = [frozenset(pl.read_parquet(a).columns) for a in lista]
-        assert len(set(por_arquivo)) == 1, (nome, por_arquivo)
-        colunas[nome] = set(por_arquivo[0])
-    assert colunas["tabela=receitas"] == {"sq_receita", "vr_receita"}
-    assert colunas["tabela=doador-originario"] == {"sq_receita", "nm_doador_originario"}
-    assert colunas["tabela=despesas-contratadas"] == {
-        "sq_despesa",
-        "vr_despesa_contratada",
+        por_arquivo = [pl.read_parquet(a) for a in lista]
+        assert {tuple(df.columns) for df in por_arquivo} == {tuple(todas)}, nome
+        preenchidas[nome] = {
+            c
+            for df in por_arquivo
+            for c in df.columns
+            if df[c].null_count() < df.height
+        }
+    assert preenchidas["tabela=receitas"] == {"sequencial_receita", "valor_receita"}
+    assert preenchidas["tabela=doador-originario"] == {
+        "sequencial_receita",
+        "nome_doador_originario",
     }
-    assert colunas["tabela=despesas-pagas"] == {"sq_despesa", "vr_pagto_despesa"}
+    assert preenchidas["tabela=despesas-contratadas"] == {
+        "sequencial_despesa",
+        "valor_despesa_contratada",
+    }
+    assert preenchidas["tabela=despesas-pagas"] == {
+        "sequencial_despesa",
+        "valor_pagamento_despesa",
+    }
     assert sorted(p.name for p in (base / "tabela=receitas").iterdir()) == [
         "uf=ac",
         "uf=sp",
