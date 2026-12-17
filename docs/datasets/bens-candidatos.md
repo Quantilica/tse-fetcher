@@ -74,7 +74,7 @@ Descrições do LEIAME oficial do TSE (bem_candidato); onde o texto não define 
 | Coluna no lake | Na fonte | Tipo | Descrição | Unidade / códigos | Período |
 |---|---|---|---|---|---|
 | `data_geracao` | `DT_GERACAO` | data | Data em que o TSE extraiu os dados para gerar o arquivo. Muda a cada regeração do arquivo, mesmo sem mudança nos dados; não é data de referência. | — | 2018 a 2026 |
-| `hora_geracao` | `HH_GERACAO` | texto | Hora da extração (HH:MM:SS, horário de Brasília), que acompanha data_geracao. Fica texto porque o contrato não tem tipo só de hora. | — | 2018 a 2026 |
+| `hora_geracao` | `HH_GERACAO` | hora | Hora do dia da extração (horário de Brasília), que acompanha data_geracao. | — | 2018 a 2026 |
 | `ano_eleicao` | `ANO_ELEICAO` | inteiro | Ano de referência da eleição (quatro dígitos). | ano | 2018 a 2026 |
 | `codigo_tipo_eleicao` | `CD_TIPO_ELEICAO` | texto | Código do tipo de eleição: 1 (suplementar), 2 (ordinária) ou 3 (consulta popular). | — | 2018 a 2026 |
 | `nome_tipo_eleicao` | `NM_TIPO_ELEICAO` | texto | Nome do tipo de eleição, como a fonte publica (a grafia varia entre arquivos). | — | 2018 a 2026 |
@@ -91,7 +91,7 @@ Descrições do LEIAME oficial do TSE (bem_candidato); onde o texto não define 
 | `descricao_bem` | `DS_BEM_CANDIDATO` | texto | Descrição detalhada do bem, texto livre da candidatura (pode ter quebra de linha). Os marcadores #NULO e #NULO# (sem descrição) viram nulo. | — | 2018 a 2026 |
 | `valor_bem` | `VR_BEM_CANDIDATO` | decimal | Valor do bem declarado, em reais, com duas casas decimais. | R$ | 2018 a 2026 |
 | `data_ultima_atualizacao_bem` | `DT_ULT_ATUAL_BEM_CANDIDATO` | data | Data da última atualização do bem no sistema de candidaturas. | — | 2018 a 2026 |
-| `hora_ultima_atualizacao_bem` | `HH_ULT_ATUAL_BEM_CANDIDATO` | texto | Hora (HH:MM:SS) da última atualização do bem, que acompanha data_ultima_atualizacao_bem. | — | 2018 a 2026 |
+| `hora_ultima_atualizacao_bem` | `HH_ULT_ATUAL_BEM_CANDIDATO` | hora | Hora do dia da última atualização do bem, que acompanha data_ultima_atualizacao_bem. | — | 2018 a 2026 |
 
 ## No lake
 

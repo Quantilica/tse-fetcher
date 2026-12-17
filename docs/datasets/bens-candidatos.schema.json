@@ -18,7 +18,7 @@
     {
       "nome": "hora_geracao",
       "tipos": [
-        "string"
+        "time64[us]"
       ],
       "periodo_inicio": "2018",
       "periodo_fim": "2026"
@@ -154,7 +154,7 @@
     {
       "nome": "hora_ultima_atualizacao_bem",
       "tipos": [
-        "string"
+        "time64[us]"
       ],
       "periodo_inicio": "2018",
       "periodo_fim": "2026"

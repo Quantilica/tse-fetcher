@@ -21,8 +21,9 @@ descricao = "Data em que o TSE extraiu os dados para gerar o arquivo. Muda a cad
 [[coluna]]
 nome = "hora_geracao"
 nome_na_fonte = ["HH_GERACAO"]
-tipo = "string"
-descricao = "Hora da extração (HH:MM:SS, horário de Brasília), que acompanha data_geracao. Fica texto porque o contrato não tem tipo só de hora."
+tipo = "time"
+formato = "hms"
+descricao = "Hora do dia da extração (horário de Brasília), que acompanha data_geracao."
 
 [[coluna]]
 nome = "ano_eleicao"
@@ -133,5 +134,6 @@ descricao = "Data da última atualização do bem no sistema de candidaturas."
 [[coluna]]
 nome = "hora_ultima_atualizacao_bem"
 nome_na_fonte = ["HH_ULT_ATUAL_BEM_CANDIDATO"]
-tipo = "string"
-descricao = "Hora (HH:MM:SS) da última atualização do bem, que acompanha data_ultima_atualizacao_bem."
+tipo = "time"
+formato = "hms"
+descricao = "Hora do dia da última atualização do bem, que acompanha data_ultima_atualizacao_bem."

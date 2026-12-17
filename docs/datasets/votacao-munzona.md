@@ -77,7 +77,7 @@ Descrições do LEIAME oficial do TSE (votacao_candidato_munzona, versão de 202
 | Coluna no lake | Na fonte | Tipo | Descrição | Unidade / códigos | Período |
 |---|---|---|---|---|---|
 | `data_geracao` | `DT_GERACAO` | data | Data em que o TSE extraiu os dados para gerar o arquivo. Muda a cada regeração do arquivo, mesmo sem mudança nos dados; não é data de referência. | — | 2018 a 2026 |
-| `hora_geracao` | `HH_GERACAO` | texto | Hora da extração (HH:MM:SS, horário de Brasília), que acompanha data_geracao. Fica texto porque o contrato não tem tipo só de hora. | — | 2018 a 2026 |
+| `hora_geracao` | `HH_GERACAO` | hora | Hora do dia da extração (horário de Brasília), que acompanha data_geracao. | — | 2018 a 2026 |
 | `ano_eleicao` | `ANO_ELEICAO` | inteiro | Ano de referência da eleição (quatro dígitos). | ano | 2018 a 2026 |
 | `codigo_tipo_eleicao` | `CD_TIPO_ELEICAO` | texto | Código do tipo de eleição: 1 (suplementar), 2 (ordinária) ou 3 (consulta popular). | — | 2018 a 2026 |
 | `nome_tipo_eleicao` | `NM_TIPO_ELEICAO` | texto | Nome do tipo de eleição, como a fonte publica (a grafia varia entre arquivos). | — | 2018 a 2026 |

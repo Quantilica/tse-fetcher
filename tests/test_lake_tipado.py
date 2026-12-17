@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import zipfile
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, time
 from decimal import Decimal
 from importlib import resources
 from pathlib import Path
@@ -35,6 +35,7 @@ from tse_fetcher.lake import (  # noqa: E402
 )
 
 DATE = "date32[day]"
+TIME = "time64[us]"
 DEC2 = "decimal128(18, 2)"
 
 # Cabeçalhos do CSV como o TSE publica (maiúsculas, sem acento).
@@ -324,6 +325,7 @@ CASES = (
         member="consulta_cand_2022_SP.csv",
         typed={
             "data_geracao": DATE,
+            "hora_geracao": TIME,
             "ano_eleicao": "int32",
             "numero_turno": "int32",
             "data_eleicao": DATE,
@@ -335,6 +337,7 @@ CASES = (
         override={},
         first_row={
             "data_geracao": date(2026, 12, 15),
+            "hora_geracao": time(3, 16, 25),
             "ano_eleicao": 2022,
             "numero_turno": 1,
             "data_eleicao": date(2022, 10, 2),
@@ -354,18 +357,20 @@ CASES = (
         member="bem_candidato_2022_SP.csv",
         typed={
             "data_geracao": DATE,
+            "hora_geracao": TIME,
             "ano_eleicao": "int32",
             "data_eleicao": DATE,
             "numero_ordem_bem": "int32",
             "valor_bem": DEC2,
             "data_ultima_atualizacao_bem": DATE,
+            "hora_ultima_atualizacao_bem": TIME,
         },
         override={},
         first_row={
             "numero_ordem_bem": 1,
             "valor_bem": Decimal("20000.50"),
             "data_ultima_atualizacao_bem": date(2026, 7, 7),
-            "hora_ultima_atualizacao_bem": "00:53:49",
+            "hora_ultima_atualizacao_bem": time(0, 53, 49),
             "sequencial_candidato": "250001234567",
         },
     ),
@@ -376,6 +381,7 @@ CASES = (
         member="votacao_candidato_munzona_2022_SP.csv",
         typed={
             "data_geracao": DATE,
+            "hora_geracao": TIME,
             "ano_eleicao": "int32",
             "numero_turno": "int32",
             "data_eleicao": DATE,
@@ -403,6 +409,7 @@ CASES = (
         member="receitas_candidatos_2022_SP.csv",
         typed={
             "data_geracao": DATE,
+            "hora_geracao": TIME,
             "ano_eleicao": "int32",
             "data_eleicao": DATE,
             "numero_ultimo_turno": "int32",
@@ -978,6 +985,19 @@ def test_too_many_invalid_dates_fail_the_file_with_the_column_name(
     assert len(result.errors) == 1
     assert "data_nascimento" in result.errors[0]
     assert "31/02/1972" in result.errors[0]  # os exemplos do motor chegam inteiros
+    assert not _parquets(lake, case.dataset_id)
+
+
+def test_invalid_hour_fails_the_file_with_the_column_name(tmp_path: Path) -> None:
+    case = CASES[0]
+    rows = [{"HH_GERACAO": "24:00:00"}, {}]
+
+    result, lake = _convert(tmp_path, case, rows=rows)
+
+    assert result.converted == 0
+    assert len(result.errors) == 1
+    assert "hora_geracao" in result.errors[0]
+    assert "24:00:00" in result.errors[0]
     assert not _parquets(lake, case.dataset_id)
 
 

@@ -21,8 +21,9 @@ descricao = "Data em que o TSE extraiu os dados para gerar o arquivo. Muda a cad
 [[coluna]]
 nome = "hora_geracao"
 nome_na_fonte = ["HH_GERACAO"]
-tipo = "string"
-descricao = "Hora da extração (HH:MM:SS, horário de Brasília), que acompanha data_geracao. Fica texto porque o contrato não tem tipo só de hora."
+tipo = "time"
+formato = "hms"
+descricao = "Hora do dia da extração (horário de Brasília), que acompanha data_geracao."
 
 [[coluna]]
 nome = "ano_eleicao"

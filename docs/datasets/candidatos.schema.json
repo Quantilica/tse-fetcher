@@ -18,7 +18,7 @@
     {
       "nome": "hora_geracao",
       "tipos": [
-        "string"
+        "time64[us]"
       ],
       "periodo_inicio": "2018",
       "periodo_fim": "2026"

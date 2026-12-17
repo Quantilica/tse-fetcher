@@ -19,7 +19,7 @@
     {
       "nome": "hora_geracao",
       "tipos": [
-        "string"
+        "time64[us]"
       ],
       "periodo_inicio": "2020",
       "periodo_fim": "2026"
