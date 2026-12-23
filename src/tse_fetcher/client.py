@@ -2,14 +2,20 @@
 
 from __future__ import annotations
 
+import contextlib
+import json
+import os
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from quantilica.core.files import write_text_atomic
 from quantilica.core.http import HttpClient, is_remote_more_recent
 from quantilica.core.logging import get_logger
+from quantilica.core.manifests import manifest_sidecar_path, mark_sidecar_verified
 
+from .assinatura import NORMALIZADOR, assinatura_do_zip
 from .constants import (
     ALIASES,
     BASE_URL,
@@ -29,7 +35,7 @@ logger = get_logger(__name__)
 # Tamanho máximo da mensagem da causa de uma falha, em log e resumo.
 _MAX_CAUSE_CHARS = 300
 
-__all__ = ["DONE_CALLBACK", "SyncPlanItem", "TseClient"]
+__all__ = ["DONE_CALLBACK", "ContagemDeDownloads", "SyncPlanItem", "TseClient"]
 
 
 @dataclass(frozen=True)
@@ -43,6 +49,108 @@ class SyncPlanItem:
     filename: str
     url: str
     target: Path
+
+
+@dataclass
+class ContagemDeDownloads:
+    """O que aconteceu com cada arquivo da última rodada de ``download_items``.
+
+    Attributes:
+        em_dia (int): O frescor dispensou o download.
+        novos (int): Não havia arquivo local; o baixado ficou.
+        trocados (int): O conteúdo mudou; o baixado substituiu o anterior.
+        descartados (int): O TSE regenerou o ZIP com o mesmo conteúdo; o baixado
+            foi descartado e o arquivo anterior ficou intacto.
+    """
+
+    em_dia: int = 0
+    novos: int = 0
+    trocados: int = 0
+    descartados: int = 0
+
+    @property
+    def baixados(self) -> int:
+        """Arquivos que foram de fato transferidos do CDN."""
+        return self.novos + self.trocados + self.descartados
+
+
+class _Anterior:
+    """O arquivo (e o manifesto) que um download pode substituir.
+
+    Um ``hardlink`` guarda os dois antes do download: o núcleo troca o destino por
+    um arquivo novo (outro inode) e os links seguem apontando para o antigo, que
+    volta ao lugar, byte a byte, se o novo trouxer o mesmo conteúdo. Sem
+    ``hardlink`` no sistema de arquivos, ou sem manifesto, não há o que comparar.
+
+    Attributes:
+        existia (bool): Havia arquivo no destino.
+        guardado (bool): O arquivo e o manifesto estão guardados para comparar.
+    """
+
+    def __init__(self, destino: Path) -> None:
+        self.destino = destino
+        self.manifesto = manifest_sidecar_path(destino)
+        self.arquivo_guardado = destino.with_name(f".{destino.name}.anterior")
+        self.manifesto_guardado = destino.with_name(f".{self.manifesto.name}.anterior")
+        self.existia = destino.is_file()
+        self.guardado = False
+        self._soltar_links()  # sobra de uma rodada interrompida
+        if not self.existia:
+            return
+        self._stat = destino.stat()
+        try:
+            os.link(destino, self.arquivo_guardado)
+            os.link(self.manifesto, self.manifesto_guardado)
+        except OSError as exc:
+            logger.debug("Sem como guardar %s para comparar: %s", destino.name, exc)
+            self._soltar_links()
+            return
+        self.guardado = True
+
+    def _soltar_links(self) -> None:
+        for link in (self.arquivo_guardado, self.manifesto_guardado):
+            with contextlib.suppress(OSError):
+                link.unlink()
+
+    def soltar(self) -> None:
+        """Remove os links (nunca o arquivo nem o manifesto do destino)."""
+        self._soltar_links()
+
+    def foi_trocado(self) -> bool:
+        """O núcleo pôs outro arquivo no destino?"""
+        try:
+            return not os.path.samestat(self._stat, self.destino.stat())
+        except OSError:
+            return True
+
+    def assinatura(self) -> str:
+        """Assinatura de conteúdo do arquivo anterior (do manifesto ou calculada)."""
+        payload = json.loads(self.manifesto_guardado.read_text(encoding="utf-8"))
+        gravada = payload.get("content_sha256")
+        if gravada and payload.get("normalizer") == NORMALIZADOR:
+            return str(gravada)
+        return assinatura_do_zip(self.arquivo_guardado)
+
+    def restaurar(self) -> None:
+        """Devolve ao destino o arquivo e o manifesto anteriores."""
+        os.replace(self.arquivo_guardado, self.destino)
+        os.replace(self.manifesto_guardado, self.manifesto)
+
+
+def _gravar_assinatura(destino: Path, assinatura: str) -> None:
+    """Grava ``content_sha256``/``normalizer`` no manifesto, sem mexer no resto."""
+    manifesto = manifest_sidecar_path(destino)
+    payload = json.loads(manifesto.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        return
+    payload["content_sha256"] = assinatura
+    payload["normalizer"] = NORMALIZADOR
+    original = manifesto.stat()
+    write_text_atomic(
+        manifesto, json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True)
+    )
+    with contextlib.suppress(OSError):
+        os.utime(manifesto, ns=(original.st_atime_ns, original.st_mtime_ns))
 
 
 class TseClient:
@@ -75,6 +183,8 @@ class TseClient:
         )
         # Falhas do último ``download_items``/``sync``: (arquivo, causa).
         self.failures: list[tuple[str, str]] = []
+        # Destino de cada arquivo do último ``download_items``/``sync``.
+        self.contagem = ContagemDeDownloads()
         # Contador opcional de transferências (``quantilica.cli.summary``:
         # ``track``/``succeeded``/``failed``); o plugin o liga para o resumo.
         self.stats: Any = None
@@ -170,16 +280,89 @@ class TseClient:
         suffix = f"_{uf}" if uf else ""
         dataset_id = f"{spec.key}_{ano}{suffix}"
         target = Path(output_dir) / _filename(spec, ano, uf)
-        return self.http.download_with_manifest(
-            url,
-            target,
-            source_id=SOURCE_ID,
-            dataset_id=dataset_id,
-            producer=PRODUCER,
-            force=force,
-            progress=progress,
-            expected_format="zip",
+        anterior = _Anterior(target)
+        try:
+            caminho = self.http.download_with_manifest(
+                url,
+                target,
+                source_id=SOURCE_ID,
+                dataset_id=dataset_id,
+                producer=PRODUCER,
+                force=force,
+                progress=progress,
+                expected_format="zip",
+            )
+            self._conciliar(target, anterior)
+        finally:
+            anterior.soltar()
+        return caminho
+
+    def _conciliar(self, destino: Path, anterior: _Anterior) -> None:
+        """Decide o destino do ZIP baixado: fica, ou o anterior é mantido.
+
+        O CDN regenera os ZIPs dos anos recentes toda noite, com outros bytes e o
+        mesmo dado (carimbo ``DT_GERACAO``/``HH_GERACAO`` e ordem das linhas). Se
+        a assinatura de conteúdo do baixado é a do arquivo que já estava no disco,
+        o baixado é descartado e o anterior volta ao lugar, com os mesmos bytes e,
+        portanto, o mesmo sha256: nenhuma versão nova para quem versiona por sha.
+        Qualquer dúvida (sem anterior, sem manifesto, ZIP ilegível) mantém o
+        baixado, como antes.
+        """
+        if not destino.is_file():
+            return
+        if not anterior.existia:
+            self._registrar_assinatura(destino)
+            self.contagem.novos += 1
+            return
+        if not anterior.foi_trocado():
+            self.contagem.em_dia += 1
+            return
+        if not anterior.guardado:
+            self._registrar_assinatura(destino)
+            self.contagem.trocados += 1
+            return
+        try:
+            nova = assinatura_do_zip(destino)
+            igual = nova == anterior.assinatura()
+        except Exception as exc:  # qualquer tropeço: o baixado fica, como antes
+            logger.warning(
+                "%s: sem como comparar o conteúdo com o do arquivo local (%s); "
+                "o baixado fica",
+                destino.name,
+                _causa(exc),
+            )
+            self.contagem.trocados += 1
+            return
+        if not igual:
+            self._registrar_assinatura(destino, nova)
+            self.contagem.trocados += 1
+            return
+        anterior.restaurar()
+        self._registrar_assinatura(destino, nova)
+        mark_sidecar_verified(destino)
+        self.contagem.descartados += 1
+        logger.info(
+            "%s: conteúdo igual ao do arquivo local; o baixado foi descartado",
+            destino.name,
         )
+
+    @staticmethod
+    def _registrar_assinatura(destino: Path, assinatura: str | None = None) -> None:
+        """Grava a assinatura no manifesto (calculando-a se faltar).
+
+        Falhar aqui nunca falha o download: sem a assinatura gravada, a próxima
+        comparação a calcula do arquivo.
+        """
+        try:
+            if assinatura is None:
+                assinatura = assinatura_do_zip(destino)
+            _gravar_assinatura(destino, assinatura)
+        except Exception as exc:
+            logger.warning(
+                "%s: assinatura de conteúdo não gravada no manifesto (%s)",
+                destino.name,
+                _causa(exc),
+            )
 
     def plan_sync(
         self,
@@ -294,6 +477,7 @@ class TseClient:
         """
         ok = failed = 0
         self.failures = []
+        self.contagem = ContagemDeDownloads()
         for item in items:
             ok_one, failed_one = self._download_one(
                 item.dataset, item.ano, item.uf, output_dir, force
