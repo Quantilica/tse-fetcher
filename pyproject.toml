@@ -67,7 +67,7 @@ dev = [
     # (mesma assinatura usada aqui).
     "quantilica-cli>=0.27.0",
     "quantilica-core[docs]>=0.38.0",
-    "typer>=0.15.0",
+    "typer>=0.16.0",
     "rich>=13.0.0",
 ]
 
