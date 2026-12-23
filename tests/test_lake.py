@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import json
 import zipfile
 from pathlib import Path
 
 import polars as pl
+import pyarrow.parquet as pq
 import pytest
 from quantilica.analytics.lake import check_dataset
 from quantilica.core.lake import DatasetDescriptor
@@ -157,7 +159,21 @@ def test_convert_csv_and_zip(tmp_path: Path, lake_converter: LakeConverter) -> N
     )
     assert vm_parquet.is_file()
     df_vm = pl.read_parquet(vm_parquet)
-    assert df_vm.shape == (2, 50)  # as colunas do contrato; as que o CSV não tem, nulas
+    # só as colunas que o CSV traz; as outras 45 do contrato ficam em missing_columns
+    assert df_vm.columns == [
+        "ano_eleicao",
+        "sigla_uf",
+        "codigo_cargo",
+        "nome_urna_candidato",
+        "quantidade_votos_nominais",
+    ]
+    faltam = json.loads(
+        pq.read_schema(vm_parquet).metadata[b"quantilica.missing_columns"]
+    )
+    assert len(faltam) == 45
+    assert set(faltam) == {f.name for f in contrato("votacao-munzona").fields} - set(
+        df_vm.columns
+    )
     assert df_vm["quantidade_votos_nominais"].to_list() == [500, 300]
     assert df_vm["nome_urna_candidato"].to_list() == ["Candidato A", "Candidato B"]
 
@@ -516,8 +532,8 @@ def test_prestacao_separa_as_quatro_tabelas_em_particoes(
         "tabela=doador-originario",
         "tabela=receitas",
     ]
-    # cada tabela tem um Parquet por UF (AC e SP); com o contrato, todos têm as
-    # mesmas colunas (a união das quatro tabelas) e só as da tabela vêm preenchidas
+    # cada tabela tem um Parquet por UF (AC e SP); só com as colunas da tabela (as das
+    # outras três ficam em missing_columns, e o leitor recompõe a união pelo nome)
     arquivos = {p.name: sorted(p.rglob("*.parquet")) for p in base.iterdir()}
     assert {nome: len(lista) for nome, lista in arquivos.items()} == dict.fromkeys(
         arquivos, 2
@@ -526,7 +542,16 @@ def test_prestacao_separa_as_quatro_tabelas_em_particoes(
     preenchidas = {}
     for nome, lista in arquivos.items():
         por_arquivo = [pl.read_parquet(a) for a in lista]
-        assert {tuple(df.columns) for df in por_arquivo} == {tuple(todas)}, nome
+        colunas = {tuple(df.columns) for df in por_arquivo}
+        assert len(colunas) == 1, nome  # as duas UFs da tabela têm as mesmas colunas
+        (colunas,) = colunas
+        assert len(colunas) == 2  # os dois campos do cabeçalho do CSV, sem nulas
+        assert list(colunas) == [c for c in todas if c in colunas]  # ordem do contrato
+        for a in lista:
+            faltam = json.loads(
+                pq.read_schema(a).metadata[b"quantilica.missing_columns"]
+            )
+            assert sorted(faltam + list(colunas)) == sorted(todas), nome
         preenchidas[nome] = {
             c
             for df in por_arquivo

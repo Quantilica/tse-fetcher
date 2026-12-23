@@ -7,7 +7,7 @@
 # as acompanha, também -1 e #NULO (legenda do código).
 # O dataset reúne quatro tabelas de colunas diferentes (partição `tabela`): receitas, doador-originario,
 # despesas-contratadas e despesas-pagas. O contrato é a união das colunas; a coluna que a tabela do
-# arquivo não tem fica nula (listada em quantilica.missing_columns no rodapé do Parquet).
+# arquivo não tem não é gravada (fica listada em quantilica.missing_columns no rodapé do Parquet).
 
 [dataset]
 id = "prestacao-contas"

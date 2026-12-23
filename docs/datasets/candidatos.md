@@ -35,7 +35,7 @@ dataset:
     - {coluna: "descricao_ocupacao", categoria: "ocupação"}
     - {coluna: "sequencial_candidato", categoria: "identificador da pessoa candidata"}
   eras:
-    - {desde: "2022", mudanca: "o cabeçalho passa de 50 para 51 colunas: entra `NR_CNPJ_CANDIDATO` (`cnpj_candidato` no lake); nos anos anteriores a coluna é nula"}
+    - {desde: "2022", mudanca: "o cabeçalho passa de 50 para 51 colunas: entra `NR_CNPJ_CANDIDATO` (`cnpj_candidato` no lake); nos anos anteriores a coluna não existe no Parquet"}
     - {desde: "2024", mudanca: "`codigo_situacao_candidatura` e `descricao_situacao_candidatura` deixam de ser preenchidas (`-3`/`#NE`) e `cpf_candidato` passa a vir `-4` (dado pessoal não divulgável, literal no lake) em todas as linhas"}
   revisado_em: 2026-11-10
   versao_fetcher: 0.3.3
@@ -68,7 +68,7 @@ Cadastro das candidaturas registradas na Justiça Eleitoral a cada eleição, pu
 | Colunas | 51 |
 | Unidades de medida | — |
 | Dados pessoais | `cpf_candidato` (CPF); `nome_candidato` (nome); `nome_urna_candidato` (nome); `nome_social_candidato` (nome social); `email_candidato` (e-mail (na prática sempre "NÃO DIVULGÁVEL")); `data_nascimento` (data de nascimento); `numero_titulo_eleitoral_candidato` (título de eleitor); `sigla_uf_nascimento` (naturalidade); `codigo_genero` (gênero); `descricao_genero` (gênero); `codigo_cor_raca` (cor/raça (dado sensível)); `descricao_cor_raca` (cor/raça (dado sensível)); `codigo_estado_civil` (estado civil); `descricao_estado_civil` (estado civil); `codigo_grau_instrucao` (escolaridade); `descricao_grau_instrucao` (escolaridade); `codigo_ocupacao` (ocupação); `descricao_ocupacao` (ocupação); `sequencial_candidato` (identificador da pessoa candidata) |
-| Eras | 2022: o cabeçalho passa de 50 para 51 colunas: entra `NR_CNPJ_CANDIDATO` (`cnpj_candidato` no lake); nos anos anteriores a coluna é nula; 2024: `codigo_situacao_candidatura` e `descricao_situacao_candidatura` deixam de ser preenchidas (`-3`/`#NE`) e `cpf_candidato` passa a vir `-4` (dado pessoal não divulgável, literal no lake) em todas as linhas |
+| Eras | 2022: o cabeçalho passa de 50 para 51 colunas: entra `NR_CNPJ_CANDIDATO` (`cnpj_candidato` no lake); nos anos anteriores a coluna não existe no Parquet; 2024: `codigo_situacao_candidatura` e `descricao_situacao_candidatura` deixam de ser preenchidas (`-3`/`#NE`) e `cpf_candidato` passa a vir `-4` (dado pessoal não divulgável, literal no lake) em todas as linhas |
 | Revisado em | 2026-11-10 |
 | Versão do fetcher | 0.3.3 |
 
@@ -85,7 +85,7 @@ Cadastro das candidaturas registradas na Justiça Eleitoral a cada eleição, pu
 - Cobertura conferida (arquivo `BRASIL`, linhas): 2018: 29.287; 2020: 558.804; 2022: 29.322; 2024: 463.926; 2026: 21.017. As eleições gerais (2018, 2022, 2026) têm de 21 mil a 30 mil candidaturas; as municipais (2020, 2024), meio milhão.
 - O arquivo de um ano inclui também as eleições suplementares que a fonte atribui àquele ciclo (`codigo_tipo_eleicao = 1`); em 2024, por exemplo, há `descricao_eleicao` de 2021.
 - Eras: o cabeçalho tem 50 colunas em 2018 e 2020 e 51 de 2022 em diante (`NR_CNPJ_CANDIDATO`). Além disso muda o preenchimento: a partir de 2024 a situação do registro não é mais preenchida e o CPF vem oculto; em 2026 o CPF volta a aparecer nos arquivos conferidos (42.028 de 42.034 linhas com 11 dígitos, contando o `BRASIL` e as UFs).
-- Nulos (texto do lake anterior, 1.102.361 linhas, conferido em 2026-12-17): a coluna `cnpj_candidato` não existe em 2018 e 2020 (588.091 linhas, nulas no lake tipado); `data_nascimento` vem em branco nas 470 candidaturas com dados não divulgáveis e tem quatro datas com ano de três dígitos na fonte (por exemplo `30/01/0972`), que viram nulo. Os marcadores `#NULO`, `#NULO#` e `-1` (federação, nome social, CNPJ) viram nulo; o `-4` do CPF e do título (dado pessoal não divulgável) fica literal (veja os cuidados de uso).
+- Nulos (texto do lake anterior, 1.102.361 linhas, conferido em 2026-12-17): a coluna `cnpj_candidato` não existe em 2018 e 2020 (588.091 linhas; o Parquet desses anos não tem a coluna, que fica em `quantilica.missing_columns`); `data_nascimento` vem em branco nas 470 candidaturas com dados não divulgáveis e tem quatro datas com ano de três dígitos na fonte (por exemplo `30/01/0972`), que viram nulo. Os marcadores `#NULO`, `#NULO#` e `-1` (federação, nome social, CNPJ) viram nulo; o `-4` do CPF e do título (dado pessoal não divulgável) fica literal (veja os cuidados de uso).
 
 ## Variáveis
 

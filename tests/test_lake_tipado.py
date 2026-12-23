@@ -531,6 +531,20 @@ def _parquet_da_tabela(lake: Path, case: Case) -> Path:
     return arquivo
 
 
+def _nomes_do_cabecalho(case: Case, header: list[str]) -> list[str]:
+    """Colunas do contrato que o cabeçalho traz, na ordem do contrato.
+
+    As que o cabeçalho não traz (de outra tabela ou de outra era) não são gravadas:
+    ficam só em ``quantilica.missing_columns``.
+    """
+    chaves = {chave_de_casamento(h) for h in header}
+    return [
+        f.name
+        for f in contrato(case.dataset_id).fields
+        if any(chave_de_casamento(n) in chaves for n in f.nome_na_fonte)
+    ]
+
+
 # --- contracts packaged with the fetcher ----------------------------------------------
 
 
@@ -633,9 +647,8 @@ def test_dataset_is_converted_with_names_and_types_of_the_contract(
 
     assert (result.converted, result.skipped, result.errors) == (1, 0, [])
     schema = pq.read_schema(_parquet_da_tabela(lake, case))
-    contract = contrato(case.dataset_id)
-    # Ordem das colunas = ordem do contrato (as da tabela e as que ela não tem).
-    assert schema.names == [f.name for f in contract.fields]
+    # Ordem das colunas = ordem do contrato; as que a tabela não tem não são gravadas.
+    assert schema.names == _nomes_do_cabecalho(case, case.header)
     esperado = TIPADAS[case.dataset_id]
     for f in schema:
         assert str(f.type) == esperado.get(f.name, "string"), f.name
@@ -708,10 +721,9 @@ def test_raw_header_in_lower_case_still_matches(case: Case, tmp_path: Path) -> N
     result = converter.convert(raw, lake, datasets=[case.dataset_id])
 
     assert result.errors == []
-    contract = contrato(case.dataset_id)
-    assert pq.read_schema(_parquet_da_tabela(lake, case)).names == [
-        f.name for f in contract.fields
-    ]
+    assert pq.read_schema(_parquet_da_tabela(lake, case)).names == (
+        _nomes_do_cabecalho(case, case.header)
+    )
 
 
 # --- markers, legends and leading zeros -----------------------------------------------
@@ -940,8 +952,12 @@ def test_candidates_of_2018_and_2020_have_no_cnpj_column(tmp_path: Path) -> None
     assert result.errors == []
     footer = pq.read_schema(_parquet_da_tabela(lake, case)).metadata
     assert json.loads(footer[b"quantilica.missing_columns"]) == ["cnpj_candidato"]
-    table = pq.read_table(_parquet_da_tabela(lake, case))
-    assert table.column("cnpj_candidato").null_count == table.num_rows
+    arquivo = _parquet_da_tabela(lake, case)
+    nomes = pq.read_schema(arquivo).names
+    assert "cnpj_candidato" not in nomes  # omitida, não gravada como coluna nula
+    assert nomes == _nomes_do_cabecalho(case, header)
+    assert len(nomes) == len(contrato(case.dataset_id).fields) - 1
+    assert pq.ParquetFile(arquivo).metadata.num_rows == 2
 
 
 def test_extra_column_fails_with_its_name(tmp_path: Path) -> None:
