@@ -296,6 +296,16 @@ def _cmd_sync_sem_resumo(
 cmd_sync = _cmd_sync_sem_resumo if SummaryRecorder is None else _cmd_sync_com_resumo
 
 
+def _linha_da_contagem(client: TseClient) -> str:
+    """Resumo do que a rodada fez com cada arquivo (baixado, descartado, trocado)."""
+    c = client.contagem
+    return (
+        f"{c.baixados} baixado(s) do CDN: {c.trocados} com conteúdo novo (trocados), "
+        f"{c.descartados} com o mesmo conteúdo (descartados, o arquivo local ficou), "
+        f"{c.novos} novo(s); {c.em_dia} em dia (sem download)."
+    )
+
+
 def _erros_do_resumo(client: TseClient, failed: int) -> list[tuple[str, str]]:
     """Erros do ``--summary-json``: arquivo e causa de cada falha."""
     erros = list(client.failures)
@@ -363,6 +373,7 @@ def _run_sync(
             _relatar_falhas(client, ok, failed)
         else:
             console.print(f"[green]✓[/green]  [bold]{ok}[/bold] itens baixados.")
+        console.print(f"[dim]{_linha_da_contagem(client)}[/dim]")
         if code := sync_exit_code(ok, failed):
             raise typer.Exit(code)
         return
@@ -450,6 +461,7 @@ def _run_sync(
             f"[green]✓[/green]  [bold]{ok}[/bold] itens baixados."
             f" [dim]{skipped} skip[/dim]"
         )
+    console.print(f"[dim]{_linha_da_contagem(client)}[/dim]")
     if code := sync_exit_code(ok, failed):
         raise typer.Exit(code)
 

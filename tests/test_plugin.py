@@ -305,6 +305,27 @@ def _fake_download_one(ok_por_ano: dict[int, int]):
     return fake
 
 
+def test_sync_informa_baixados_descartados_e_trocados(
+    fake_http, tmp_path, monkeypatch
+) -> None:
+    """A saída do ``sync`` diz quantos ZIPs foram baixados, descartados e trocados."""
+
+    def fake(self, dataset, ano, uf, output_dir, force):  # noqa: ANN001
+        self.contagem.descartados += 1 if ano == 2020 else 0
+        self.contagem.trocados += 1 if ano == 2022 else 0
+        return (1, 0)
+
+    monkeypatch.setattr(TseClient, "_download_one", fake)
+    result = runner.invoke(
+        app, ["sync", "candidatos", "-y", "2020", "-y", "2022", "-o", str(tmp_path)]
+    )
+    assert result.exit_code == 0, result.output
+    saida = " ".join(result.output.split())
+    assert "2 baixado(s) do CDN" in saida
+    assert "1 com conteúdo novo (trocados)" in saida
+    assert "1 com o mesmo conteúdo (descartados, o arquivo local ficou)" in saida
+
+
 def test_sync_exit_code_helper() -> None:
     assert plugin_module.sync_exit_code(3, 0) == 0
     assert plugin_module.sync_exit_code(2, 1) == plugin_module.EXIT_SYNC_PARTIAL == 3

@@ -10,6 +10,7 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 ### Corrigido
 
 - **O ZIP que o CDN regenera todo dia com o mesmo dado não troca mais o arquivo local.** O TSE regera os ZIPs dos anos recentes toda noite (outra data e hora de geração nas colunas `DT_GERACAO`/`HH_GERACAO`, linhas em outra ordem), com `Last-Modified` novo e bytes diferentes; o `sync` os baixava e substituía o arquivo, e quem versiona o dado bruto pelo sha256 guardava uma versão por dia. Agora o fetcher calcula uma assinatura de conteúdo do ZIP baixado (o cabeçalho e o conjunto das linhas de cada CSV, sem as duas colunas de geração e sem a ordem; para os demais membros, nome, tamanho e CRC-32) e a compara com a do arquivo que já está no disco. Se forem iguais, descarta o baixado e mantém o arquivo anterior intacto (mesmos bytes, mesmo sha256, mesmo manifesto, com `verified_at` atualizado). Se diferirem (retificação, linha incluída ou removida), o baixado substitui o anterior, como antes. A assinatura fica no manifesto, em `content_sha256` e `normalizer` (campos que o esquema já tinha). Uma coluna de geração diferente num arquivo que mudou de fato continua valendo: a data de geração gravada é a da última versão com dado novo.
+- O resumo do `sync` informa quantos arquivos foram baixados do CDN, quantos trocaram o arquivo local (conteúdo novo), quantos foram descartados (mesmo conteúdo), quantos eram novos e quantos estavam em dia.
 
 ### Adicionado
 
