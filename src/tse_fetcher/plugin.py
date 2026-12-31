@@ -13,6 +13,7 @@ from quantilica.cli.sdk import CheckPlan, CheckPlanItem, FetcherApp
 from quantilica.cli.ui import expand_years_cli, get_console, setup_rich_logging
 from quantilica.core.exceptions import StorageError
 from quantilica.core.files import write_text_atomic
+from quantilica.core.lazy_convert import lazy_lake_convert
 from quantilica.core.registry import FetcherInfo
 from quantilica.core.sync import FreshnessPolicy
 from rich.markup import escape
@@ -571,23 +572,11 @@ fetcher.attach_command(cmd_check, name="check")
 fetcher.attach_command(cmd_info, name="info")
 
 
-def convert(
-    input_dir: Path,
-    lake_dir: Path,
-    *,
-    dataset: list[str] | None = None,
-    force: bool = False,
-) -> Any:
-    """Converte arquivos brutos do TSE para o lake Hive (Parquet)."""
-    try:
-        from tse_fetcher import lake
-    except ImportError as exc:
-        raise ImportError(
-            "Conversão para o lake requer o extra 'analysis'. "
-            "Instale com: quantilica install tse --extra analysis"
-        ) from exc
-
-    return lake.converter.convert(input_dir, lake_dir, datasets=dataset, force=force)
+convert = lazy_lake_convert(
+    "tse_fetcher",
+    install_name="tse",
+    doc="Converte arquivos brutos do TSE para o lake Hive (Parquet).",
+)
 
 
 fetcher.command_convert(convert)

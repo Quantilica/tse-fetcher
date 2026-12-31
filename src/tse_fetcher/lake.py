@@ -31,14 +31,17 @@ import re
 import tempfile
 import zipfile
 from contextlib import ExitStack
-from dataclasses import dataclass, field
-from functools import cache
-from importlib import resources
 from pathlib import Path
 
 try:
     import duckdb
-    from quantilica.analytics.lake import LakeError, LakeWriter, output_id
+    from quantilica.analytics.lake import (
+        ConvertResult,
+        LakeError,
+        LakeWriter,
+        output_id,
+    )
+    from quantilica.analytics.lake_comum import load_packaged_contract, one_line
     from quantilica.analytics.schema import DataContract
     from quantilica.core.files import decompress_archive
     from quantilica.core.lake import (
@@ -63,8 +66,6 @@ logger = logging.getLogger(__name__)
 SOURCE_ID = "tse"
 
 CONTRACTS_PACKAGE = "tse_fetcher"
-CONTRACTS_DIR = "contratos"
-CONTRACT_SUFFIX = ".columns.toml"
 
 #: Revisão do layout do lake para os ZIPs: incremente SÓ quando mudar como chaves,
 #: partições ou o filtro de membros são derivados (``resolve_partitions``,
@@ -113,7 +114,6 @@ DECLARED_DATASETS = [
 ]
 
 
-@cache
 def contrato(dataset_id: str) -> DataContract:
     """Return the packaged column contract of ``dataset_id`` (cached).
 
@@ -124,16 +124,7 @@ def contrato(dataset_id: str) -> DataContract:
         FileNotFoundError: The dataset has no packaged contract.
         ContratoInvalido: The contract breaks the rules of a typed contract.
     """
-    resource = (
-        resources.files(CONTRACTS_PACKAGE)
-        / CONTRACTS_DIR
-        / f"{dataset_id}{CONTRACT_SUFFIX}"
-    )
-    if not resource.is_file():
-        raise FileNotFoundError(
-            f"sem contrato de colunas empacotado para {dataset_id!r}"
-        )
-    return DataContract.from_toml(resource.read_text(encoding="utf-8"))
+    return load_packaged_contract(CONTRACTS_PACKAGE, dataset_id)
 
 
 def _contrato_do_dataset(dataset_id: str) -> DataContract | None:
@@ -327,17 +318,6 @@ def _conferir_brasil(zip_path: Path, brasil: Path, irmaos: list[Path]) -> None:
     )
 
 
-def _one_line(exc: BaseException, limit: int = 1500) -> str:
-    """The error message on one line, so a cast failure keeps its column and examples.
-
-    The writer's message for a failed cast lists the columns on the lines after the
-    first; keeping only the first would hide which column broke.
-    """
-    parts = [line.strip() for line in str(exc).splitlines() if line.strip()]
-    text = " ".join(parts) if parts else repr(exc)
-    return text if len(text) <= limit else text[: limit - 1] + "…"
-
-
 def count_csv_records(path: Path) -> int:
     """Linhas de dados de um CSV (sem o cabeçalho), sem carregá-lo na memória.
 
@@ -423,15 +403,6 @@ def _revisao_do_layout_velha(
     ) and not writer.origin_complete(
         zip_path, contract_version=versao, converter=_zip_converter_tag(contract)
     )
-
-
-@dataclass
-class ConvertResult:
-    """Counts of a conversion run; ``errors`` holds one message per failure."""
-
-    converted: int = 0
-    skipped: int = 0
-    errors: list[str] = field(default_factory=list)
 
 
 def resolve_dataset(path: Path) -> str | None:
@@ -767,7 +738,7 @@ class LakeConverter:
                     duckdb.Error,
                     Exception,
                 ) as exc:
-                    result.errors.append(f"{path.name}: {_one_line(exc)}")
+                    result.errors.append(f"{path.name}: {one_line(exc)}")
                     continue
 
         return result

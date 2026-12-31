@@ -31,7 +31,8 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
-    "quantilica-core>=0.38.0",
+    # 0.40.0: quantilica.core.standalone, lazy_convert e testing.
+    "quantilica-core>=0.40.0",
 ]
 
 [project.urls]
@@ -46,7 +47,8 @@ tse-fetcher = "tse_fetcher.cli:main"
 analysis = [
     "duckdb>=1.0.0",
     "polars>=1.0.0",
-    "quantilica-analytics>=0.24.0",
+    # 0.25.0: quantilica.analytics.lake_comum (load_packaged_contract, one_line).
+    "quantilica-analytics>=0.25.0",
 ]
 
 [project.entry-points."quantilica.fetchers"]
@@ -66,7 +68,7 @@ dev = [
     # host já traz. Piso = 0.10.0, primeira versão com CheckPlan/check/from-plan
     # (mesma assinatura usada aqui).
     "quantilica-cli>=0.27.0",
-    "quantilica-core[docs]>=0.38.0",
+    "quantilica-core[docs]>=0.40.0",
     "typer>=0.16.0",
     "rich>=13.0.0",
 ]
